@@ -88,6 +88,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["compare"]:
+        from .compare import main as compare
+        return compare(argv[1:])
     args = build_parser().parse_args(argv)
     repo_root = args.repo.resolve()
     wit_entries = load_wit_json(args.wit_json) if args.wit_json else None

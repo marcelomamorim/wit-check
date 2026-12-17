@@ -6,3 +6,6 @@ build/
 .venv/
 wit-check-out/
 .DS_Store
+
+.wit-tools/
+wit-check-out-demo.*/

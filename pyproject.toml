@@ -16,3 +16,6 @@ wit-check = "wit_check.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["wit_check*"]
+
+[tool.setuptools.package-data]
+wit_check = ["java/*.java"]

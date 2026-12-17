@@ -1,34 +1,24 @@
-# Copy this file to .github/workflows/wit-check.yml in any Java repository.
-name: WITCheck PR Regression Check
-
+name: WITCheck integration
 on:
+  push:
   pull_request:
-    paths:
-      - "**/*.java"
-
 permissions:
   contents: read
-  pull-requests: write
-
 jobs:
-  wit-check:
+  offline-regression:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
-
-      - uses: marcelomamorim/wit-check@v1
+          java-version: '17'
+      - uses: actions/setup-python@v5
         with:
-          strategy: hybrid
-          framework: standalone
-          provider: openai # openai | anthropic | gemini | dry-run
-          api-key: ${{ secrets.LLM_API_KEY }}
-          only-exceptional: "true"
-          validate: "true"
-          post-comment: "true"
+          python-version: '3.11'
+      - run: python3 -m pip install z3-solver==4.13.3.0 sympy==1.13.3
+      - run: python3 scripts/bootstrap.py
+      - run: WIT_INTEGRATION=1 python3 -m unittest discover -s tests -v

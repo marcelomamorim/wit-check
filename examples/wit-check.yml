@@ -1,0 +1,40 @@
+# Install as .github/workflows/wit-check.yml in a Java repository.
+name: WITCheck
+on:
+  push:
+    paths: ['**/*.java']
+  pull_request:
+    paths: ['**/*.java']
+permissions:
+  contents: read
+concurrency:
+  group: witcheck-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  exceptions:
+    if: github.event.deleted != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      # Pin the reviewed revision of WITCheck before adding a provider secret.
+      - uses: marcelomamorim/wit-check/regression@main
+        with:
+          strategy: hybrid
+          provider: dry-run
+          max-methods: '5'
+          pit: '0'
+          fail-on-gap: 'false'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: witcheck-${{ github.run_id }}
+          path: |
+            wit-check-out/wit-check-report.json
+            wit-check-out/wit-check-pr-comment.md
+            wit-check-out/cases/*/WitRegression.java
+          retention-days: 7

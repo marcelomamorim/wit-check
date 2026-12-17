@@ -1,0 +1,7 @@
+*
+!scripts/
+scripts/*
+!scripts/bootstrap.py
+!wit_check/
+!wit_check/**
+**/__pycache__

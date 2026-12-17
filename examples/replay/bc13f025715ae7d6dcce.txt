@@ -1,0 +1,9 @@
+package foo;
+public class WitRegression {
+    public static void main(String[] args) {
+        try {
+            Scale.apply(12);
+            throw new AssertionError("Missing upper-bound exception");
+        } catch (IllegalStateException expected) { }
+    }
+}

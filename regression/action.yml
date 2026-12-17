@@ -1,0 +1,73 @@
+name: WITCheck differential Java verification
+description: Compare WIT conditions, JVM control flow and JUnit coverage, then check generated oracles and optional PIT mutants.
+inputs:
+  base-ref:
+    description: Override the comparison base
+    default: ''
+  provider:
+    description: dry-run, openai, anthropic or gemini
+    default: dry-run
+  api-key:
+    description: Provider key used only by the trusted orchestration step
+    default: ''
+  model:
+    description: Explicit model identifier
+    default: ''
+  strategy:
+    description: hybrid, wit or baseline
+    default: hybrid
+  intent:
+    description: Optional change specification (default PR title or commit subject)
+    default: ''
+  source-root:
+    description: Production Java root
+    default: src/main/java
+  test-root:
+    description: JUnit Java root
+    default: src/test/java
+  release:
+    description: javac release (11 or 17)
+    default: '17'
+  pit:
+    description: Maximum Gregor mutants per eligible method, zero disables mutation
+    default: '0'
+  max-methods:
+    description: Maximum generation requests per run
+    default: '20'
+  timeout:
+    description: Seconds per test process
+    default: '120'
+  strict:
+    description: Fail incomplete validations
+    default: 'false'
+  fail-on-gap:
+    description: Fail remaining uncovered sites or branches on head
+    default: 'false'
+  fail-on-survivor:
+    description: Fail surviving or inconclusive mutations
+    default: 'false'
+outputs:
+  report:
+    description: Differential JSON
+    value: wit-check-out/wit-check-report.json
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        WC_BASE: ${{ inputs.base-ref }}
+        WC_PROVIDER: ${{ inputs.provider }}
+        WC_MODEL: ${{ inputs.model }}
+        WC_STRATEGY: ${{ inputs.strategy }}
+        WC_INTENT: ${{ inputs.intent }}
+        WC_SRC: ${{ inputs.source-root }}
+        WC_TESTS: ${{ inputs.test-root }}
+        WC_RELEASE: ${{ inputs.release }}
+        WC_LIMIT: ${{ inputs.max-methods }}
+        WC_TIMEOUT: ${{ inputs.timeout }}
+        WC_PIT: ${{ inputs.pit }}
+        WC_STRICT: ${{ inputs.strict }}
+        WC_FAIL_ON_GAP: ${{ inputs.fail-on-gap }}
+        WC_FAIL_ON_SURVIVOR: ${{ inputs.fail-on-survivor }}
+        LLM_API_KEY: ${{ inputs.api-key }}
+      run: python3 -I "$GITHUB_ACTION_PATH/../scripts/ci.py"
