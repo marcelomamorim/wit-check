@@ -1,0 +1,11 @@
+package org.apache.commons.numbers.primes;
+public class WitRegression {
+    public static void main(String[] args) {
+        try {
+            Primes.nextPrime(-1);
+        } catch (IllegalArgumentException expected) {
+            return;
+        }
+        throw new AssertionError("Expected IllegalArgumentException");
+    }
+}

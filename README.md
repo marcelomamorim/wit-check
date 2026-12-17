@@ -1,5 +1,7 @@
 # WITCheck
 
+[Documentação e configurador do GitHub Actions](https://marcelomamorim.github.io/wit-check/)
+
 O WITCheck compara dois commits Java para ajudar a revisar mudanças no comportamento excepcional. A pergunta é concreta. Se uma validação deixar de rejeitar uma entrada inválida, algum teste vai perceber?
 
 O comando `compare` analisa as duas versões, mede a suíte JUnit, prepara um prompt por método e pode executar a resposta nos dois commits. A avaliação opcional com PIT usa o motor Gregor. A ferramenta produz um relatório por mudança e não altera o código do projeto.
@@ -20,6 +22,10 @@ No exemplo, o limite de `Scale.apply(int)` muda de `x > 10` para `x > 11`. A su�
 |---|---|---|---|
 | 12 | Lança a exceção esperada | Lança a exceção esperada | Alcança o segundo lançamento. Detecta a inversão da condição, mas deixa sobreviver a mutação de fronteira. |
 | 11 | Lança a exceção esperada | Retorna normalmente | O teste que exige a exceção acusa uma possível regressão. É preciso conferir a intenção da alteração. |
+
+## Projeto real
+
+Rode `bash scripts/commons-numbers.sh` para comparar dois commits públicos do Apache Commons Numbers no Docker. O ensaio usa a suíte JUnit original do módulo de números primos e dois testes adicionais escritos à mão. Verifique a saída do terminal para localizar o relatório. [Entenda os resultados](https://marcelomamorim.github.io/wit-check/#exemplo).
 
 ## Integração contínua
 
