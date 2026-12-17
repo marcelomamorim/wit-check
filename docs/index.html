@@ -15,7 +15,7 @@
 <div class="hero">
 <img src="mark.svg" width="100" height="88" alt="">
 <h1>WIT<span>Check</span></h1>
-<p>Se um método parar de lançar a exceção esperada,<br> seus testes vão perceber?</p>
+<p>Commits e pull requests podem introduzir novos caminhos de exceção no código Java. O WITCheck identifica esses caminhos, aponta lacunas na cobertura e pode gerar testes para exercitá-los.</p>
 </div>
 <section class="start">
 <h2>Experimente no terminal</h2>
@@ -71,6 +71,11 @@ bash scripts/demo.sh</pre></div>
 <h2>O que queremos investigar</h2>
 <p>As propostas incluem carregar dependências de projetos Maven e Gradle, mostrar a linha afetada diretamente no pull request e comparar o poder de detecção da suíte original com o dos testes adicionais sobre os mesmos mutantes.</p>
 <a href="https://github.com/marcelomamorim/wit-check/issues">Sugerir um caso de uso no GitHub ↗</a>
+</section>
+<section id="referencias" aria-labelledby="titulo-referencias">
+<h2 id="titulo-referencias">Referências</h2>
+<p>Diego Marcilio e Carlo A. Furia. <a href="https://doi.org/10.1007/s10664-023-10392-x">Lightweight precise automatic extraction of exception preconditions in java methods</a>. <cite>Empirical Software Engineering</cite>, v. 29, artigo 30, 2024.</p>
+<p><cite>Incremental Coverage of LLM-Generated Tests with Exception Path Context: A Preliminary Study on OpenJDK</cite>. Trabalho de conclusão de curso (TCC). Manuscrito não publicado.</p>
 </section>
 </main>
 <footer><b>WITCheck</b> <a href="https://doi.org/10.6084/m9.figshare.22217014">Artefato WIT</a><a href="https://doi.org/10.1145/3808129">Estudo de regressão</a><a href="https://github.com/marcelomamorim/wit-check/blob/main/LICENSE">Licença MIT</a></footer>

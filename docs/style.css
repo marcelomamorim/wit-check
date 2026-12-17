@@ -15,7 +15,7 @@ main{width:min(840px,91%);margin:auto}
 h1,h2{color:var(--ink);font-weight:750;letter-spacing:-.045em;line-height:1.12}
 h1{font-size:clamp(56px,8vw,85px);margin:8px 0 16px}
 h1 span{color:var(--amber)}
-.hero p{font-size:clamp(20px,2.5vw,26px);line-height:1.4;margin:0;color:#dedad2;letter-spacing:-.02em}
+.hero p{font-size:clamp(19px,2.4vw,25px);line-height:1.45;margin:0 auto;max-width:790px;text-wrap:balance;color:#dedad2;letter-spacing:-.02em}
 h2{margin:0 0 17px;font-size:clamp(27px,4vw,36px)}
 section{padding:52px 0;border-top:1px solid var(--line)}
 .start{border:none;padding-top:17px}.start h2{font-size:27px}
@@ -44,7 +44,7 @@ dl{display:grid;grid-template-columns:175px 1fr;gap:22px}dt{color:var(--ink);fon
 footer{border-top:1px solid var(--line);padding-block:32px}footer b{margin-right:auto}
 @media(max-width:680px){
 body{font-size:16px}nav,footer{gap:15px;padding:16px 4%;font-size:13px}.brand{width:70%}.git{order:-1}.brand{order:-2}
-.hero{padding:37px 0 25px}.hero img{width:78px;height:66px}.hero br{display:none}
+.hero{padding:37px 0 25px}.hero img{width:78px;height:66px}
 section{padding:36px 0}form,dl{grid-template-columns:1fr;gap:10px}dd{margin-bottom:10px}
 .term>button{position:static;float:right;margin:10px 10px 0}pre{font-size:13px;padding:12px;clear:both}
 .bar{gap:9px;font-size:13px;padding:9px}td,th{padding:8px 4px;font-size:12px}td:first-child{font-size:11px}
