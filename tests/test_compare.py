@@ -59,6 +59,59 @@ class ComparisonTest(unittest.TestCase):
     @unittest.skipUnless(
         os.getenv("WIT_INTEGRATION") == "1", "requires bootstrapped Java tools"
     )
+    def test_probe_backward_jump_to_branch_destination(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            src = out / "Loop.java"
+            src.write_text("""
+                public class Loop {
+                    static int run(int x) {
+                        if (x < 0) throw new IllegalArgumentException();
+                        while (x > 0) x--;
+                        return x;
+                    }
+                    public static void main(String[] args) {
+                        if (run(3) != 0) throw new AssertionError();
+                    }
+                }
+            """)
+            key = "Loop#run(I)I"
+            selected = out / "selected"
+            selected.write_text(key)
+            cp = os.pathsep.join(
+                map(
+                    str,
+                    [out, ROOT / ".wit-tools/asm.jar", ROOT / ".wit-tools/tree.jar"],
+                )
+            )
+            java = ROOT / "wit_check/java"
+            subprocess.run(
+                [
+                    "javac",
+                    "--release",
+                    "17",
+                    "-cp",
+                    cp,
+                    "-d",
+                    out,
+                    java / "Inspect.java",
+                    java / "Probe.java",
+                    src,
+                ],
+                check=True,
+            )
+            graph = subprocess.check_output(
+                ["java", "-cp", cp, "Inspect", "probe", out, out, selected], text=True
+            )
+            self.assertIn("ATHROW", graph)
+            trace = subprocess.check_output(
+                ["java", "-cp", cp, "Loop"], stderr=subprocess.STDOUT, text=True
+            )
+            self.assertEqual(trace.count("WITCHECK-EDGE " + key), 3)
+
+    @unittest.skipUnless(
+        os.getenv("WIT_INTEGRATION") == "1", "requires bootstrapped Java tools"
+    )
     def test_real_pair(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

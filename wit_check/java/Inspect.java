@@ -93,6 +93,9 @@ public class Inspect {
                 sw.labels.forEach(l->destinations.add(id(l,ids)));
             }
         }
+        // Resolve all labels against the original instruction list first. Back edges
+        // and exception handlers may point to instructions already seen in this pass.
+        Map<AbstractInsnNode, InsnList> probes=new LinkedHashMap<>();
         for(var n:ids.keySet()) {
             int i=ids.get(n), op=n.getOpcode();
             Set<Integer> next = new TreeSet<>(), exceptional = new TreeSet<>();
@@ -118,9 +121,10 @@ public class Inspect {
                 hit.add(new LdcInsnNode(key+"#"+i));
                 hit.add(new InsnNode(next.size()>1 ? ICONST_1 : ICONST_0));
                 hit.add(new MethodInsnNode(INVOKESTATIC,"witcheck/runtime/Probe","hit","(Ljava/lang/String;Z)V",false));
-                m.instructions.insertBefore(n,hit);
+                probes.put(n,hit);
             }
         }
+        probes.forEach((instruction,hit)->m.instructions.insertBefore(instruction,hit));
     }
     public static void main(String[] a) throws Exception {
         if(a[0].equals("compile")) { compile(Path.of(a[1]),Path.of(a[2]),a[3]); return; }
