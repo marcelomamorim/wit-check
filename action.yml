@@ -1,0 +1,102 @@
+name: "WITCheck — PR Exception Regression Check"
+description: "Analyze Java PR diffs for exceptional paths (WIT context) and generate just-in-time regression tests."
+author: "Marcelo Amorim"
+
+inputs:
+  base-ref:
+    description: "Base git ref for PR diff (defaults to github.base_ref or HEAD~1)."
+    required: false
+    default: ""
+  strategy:
+    description: "Prompt strategy: wit, baseline, or hybrid."
+    required: false
+    default: "hybrid"
+  framework:
+    description: "Generated test framework: standalone or junit5."
+    required: false
+    default: "standalone"
+  provider:
+    description: "LLM provider: dry-run, openai, anthropic, or gemini."
+    required: false
+    default: "dry-run"
+  model:
+    description: "Optional model override."
+    required: false
+    default: ""
+  api-key:
+    description: "API key for the selected LLM provider."
+    required: false
+    default: ""
+  wit-json:
+    description: "Optional path to an external WIT static analysis JSON file."
+    required: false
+    default: ""
+  only-exceptional:
+    description: "Only analyze changed methods with detected exception paths (true/false)."
+    required: false
+    default: "true"
+  validate:
+    description: "Compile and run standalone generated tests with javac/java (true/false)."
+    required: false
+    default: "true"
+  output-dir:
+    description: "Directory where JSON and Markdown reports will be written."
+    required: false
+    default: "wit-check-out"
+  post-comment:
+    description: "Post Markdown report as a PR comment using gh CLI (true/false)."
+    required: false
+    default: "false"
+
+outputs:
+  json-report:
+    description: "Path to the generated JSON report."
+    value: "${{ inputs.output-dir }}/wit-check-report.json"
+  markdown-report:
+    description: "Path to the generated PR Markdown report."
+    value: "${{ inputs.output-dir }}/wit-check-pr-comment.md"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run WITCheck
+      shell: bash
+      env:
+        LLM_API_KEY: ${{ inputs.api-key }}
+        WIT_BASE_REF: ${{ inputs.base-ref }}
+        WIT_STRATEGY: ${{ inputs.strategy }}
+        WIT_FRAMEWORK: ${{ inputs.framework }}
+        WIT_PROVIDER: ${{ inputs.provider }}
+        WIT_MODEL: ${{ inputs.model }}
+        WIT_JSON: ${{ inputs.wit-json }}
+        WIT_ONLY_EXC: ${{ inputs.only-exceptional }}
+        WIT_VALIDATE: ${{ inputs.validate }}
+        WIT_OUT: ${{ inputs.output-dir }}
+        PYTHONPATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        BASE="$WIT_BASE_REF"
+        if [[ -z "$BASE" ]]; then
+          if [[ -n "${{ github.event.pull_request.base.sha }}" ]]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+          else
+            BASE="HEAD~1"
+          fi
+        fi
+
+        ARGS=(--repo "." --base "$BASE" --head "HEAD" --strategy "$WIT_STRATEGY" --framework "$WIT_FRAMEWORK" --provider "$WIT_PROVIDER" --output-dir "$WIT_OUT" --github-summary)
+        [[ -n "$WIT_MODEL" ]] && ARGS+=(--model "$WIT_MODEL")
+        [[ -n "$WIT_JSON" ]] && ARGS+=(--wit-json "$WIT_JSON")
+        [[ "$WIT_ONLY_EXC" == "true" ]] && ARGS+=(--only-exceptional)
+        [[ "$WIT_VALIDATE" == "true" ]] && ARGS+=(--validate)
+
+        python3 -m wit_check "${ARGS[@]}"
+
+    - name: Comment on Pull Request
+      if: ${{ inputs.post-comment == 'true' && github.event_name == 'pull_request' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        WIT_OUT: ${{ inputs.output-dir }}
+      run: |
+        gh pr comment "${{ github.event.pull_request.number }}" --body-file "${WIT_OUT}/wit-check-pr-comment.md"
