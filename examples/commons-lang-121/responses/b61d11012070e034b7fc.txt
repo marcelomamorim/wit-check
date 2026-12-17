@@ -1,0 +1,15 @@
+package org.apache.commons.lang3.builder;
+
+public class WitRegression {
+    public static void main(String[] args) {
+        DiffBuilder builder = new DiffBuilder(new Object(), new Object(), ToStringStyle.DEFAULT_STYLE);
+        Object[] value = new Object[0];
+        builder.append("valid", value, value);
+        try {
+            builder.append(null, value, value);
+        } catch (IllegalArgumentException expected) {
+            return;
+        }
+        throw new AssertionError("A null field name was accepted for Object[]");
+    }
+}

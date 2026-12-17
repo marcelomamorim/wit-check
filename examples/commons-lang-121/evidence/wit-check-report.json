@@ -1,0 +1,3543 @@
+{
+  "base": "8bb3526317408fba3ae351719feb68703aa5fdbb",
+  "head": "bec30ff404ea52b822ee47d9e6271b789697c19c",
+  "strategy": "hybrid",
+  "provider": "dry-run",
+  "pit_limit": 0,
+  "changes": [
+    {
+      "key": "org.apache.commons.lang3.builder.DiffBuilder#append(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)Lorg/apache/commons/lang3/builder/DiffBuilder;",
+      "case": "e6753e7e99417af95613",
+      "before": {
+        "owner": "org.apache.commons.lang3.builder.DiffBuilder",
+        "name": "append",
+        "descriptor": "(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)Lorg/apache/commons/lang3/builder/DiffBuilder;",
+        "signature": "org.apache.commons.lang3.builder.DiffBuilder.append(java.lang.String, java.lang.Object, java.lang.Object)",
+        "file": "org/apache/commons/lang3/builder/DiffBuilder.java",
+        "line": 836,
+        "source": "public DiffBuilder append(final String fieldName, final Object lhs,\n            final Object rhs) {\n\n        if (objectsTriviallyEqual) {\n            return this;\n        }\n        if (lhs == rhs) {\n            return this;\n        }\n\n        Object objectToTest;\n        if (lhs != null) {\n            objectToTest = lhs;\n        } else {\n            // rhs cannot be null, as lhs != rhs\n            objectToTest = rhs;\n        }\n\n        if (objectToTest.getClass().isArray()) {\n            if (objectToTest instanceof boolean[]) {\n                return append(fieldName, (boolean[]) lhs, (boolean[]) rhs);\n            }\n            if (objectToTest instanceof byte[]) {\n                return append(fieldName, (byte[]) lhs, (byte[]) rhs);\n            }\n            if (objectToTest instanceof char[]) {\n                return append(fieldName, (char[]) lhs, (char[]) rhs);\n            }\n            if (objectToTest instanceof double[]) {\n                return append(fieldName, (double[]) lhs, (double[]) rhs);\n            }\n            if (objectToTest instanceof float[]) {\n                return append(fieldName, (float[]) lhs, (float[]) rhs);\n            }\n            if (objectToTest instanceof int[]) {\n                return append(fieldName, (int[]) lhs, (int[]) rhs);\n            }\n            if (objectToTest instanceof long[]) {\n                return append(fieldName, (long[]) lhs, (long[]) rhs);\n            }\n            if (objectToTest instanceof short[]) {\n                return append(fieldName, (short[]) lhs, (short[]) rhs);\n            }\n\n            return append(fieldName, (Object[]) lhs, (Object[]) rhs);\n        }\n\n        // Not array type\n        if (lhs != null && lhs.equals(rhs)) {\n            return this;\n        }\n\n        diffs.add(new Diff<Object>(fieldName) {\n            private static final long serialVersionUID = 1L;\n\n            @Override\n            public Object getLeft() {\n                return lhs;\n            }\n\n            @Override\n            public Object getRight() {\n                return rhs;\n            }\n        });\n\n        return this;\n    }",
+        "wit": [],
+        "cfg": [
+          {
+            "id": 0,
+            "line": 839,
+            "opcode": 25,
+            "next": [
+              1
+            ],
+            "possible_handlers": [],
+            "tags": [
+              "ENTRY"
+            ],
+            "existing": true
+          },
+          {
+            "id": 1,
+            "line": 839,
+            "opcode": 180,
+            "next": [
+              2
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 2,
+            "line": 839,
+            "opcode": 153,
+            "next": [
+              3,
+              5
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 3,
+            "line": 840,
+            "opcode": 25,
+            "next": [
+              4
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 4,
+            "line": 840,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 5,
+            "line": 842,
+            "opcode": 25,
+            "next": [
+              6
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 6,
+            "line": 842,
+            "opcode": 25,
+            "next": [
+              7
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 7,
+            "line": 842,
+            "opcode": 166,
+            "next": [
+              8,
+              10
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 8,
+            "line": 843,
+            "opcode": 25,
+            "next": [
+              9
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 9,
+            "line": 843,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 10,
+            "line": 847,
+            "opcode": 25,
+            "next": [
+              11
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 11,
+            "line": 847,
+            "opcode": 198,
+            "next": [
+              12,
+              15
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 12,
+            "line": 848,
+            "opcode": 25,
+            "next": [
+              13
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 13,
+            "line": 848,
+            "opcode": 58,
+            "next": [
+              14
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 14,
+            "line": 848,
+            "opcode": 167,
+            "next": [
+              17
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 15,
+            "line": 851,
+            "opcode": 25,
+            "next": [
+              16
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 16,
+            "line": 851,
+            "opcode": 58,
+            "next": [
+              17
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 17,
+            "line": 854,
+            "opcode": 25,
+            "next": [
+              18
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 18,
+            "line": 854,
+            "opcode": 182,
+            "next": [
+              19
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 19,
+            "line": 854,
+            "opcode": 182,
+            "next": [
+              20
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 20,
+            "line": 854,
+            "opcode": 153,
+            "next": [
+              21,
+              117
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 21,
+            "line": 855,
+            "opcode": 25,
+            "next": [
+              22
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 22,
+            "line": 855,
+            "opcode": 193,
+            "next": [
+              23
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 23,
+            "line": 855,
+            "opcode": 153,
+            "next": [
+              24,
+              32
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 24,
+            "line": 856,
+            "opcode": 25,
+            "next": [
+              25
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 25,
+            "line": 856,
+            "opcode": 25,
+            "next": [
+              26
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 26,
+            "line": 856,
+            "opcode": 25,
+            "next": [
+              27
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 27,
+            "line": 856,
+            "opcode": 192,
+            "next": [
+              28
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 28,
+            "line": 856,
+            "opcode": 25,
+            "next": [
+              29
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 29,
+            "line": 856,
+            "opcode": 192,
+            "next": [
+              30
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 30,
+            "line": 856,
+            "opcode": 182,
+            "next": [
+              31
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 31,
+            "line": 856,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 32,
+            "line": 858,
+            "opcode": 25,
+            "next": [
+              33
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 33,
+            "line": 858,
+            "opcode": 193,
+            "next": [
+              34
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 34,
+            "line": 858,
+            "opcode": 153,
+            "next": [
+              35,
+              43
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 35,
+            "line": 859,
+            "opcode": 25,
+            "next": [
+              36
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 36,
+            "line": 859,
+            "opcode": 25,
+            "next": [
+              37
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 37,
+            "line": 859,
+            "opcode": 25,
+            "next": [
+              38
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 38,
+            "line": 859,
+            "opcode": 192,
+            "next": [
+              39
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 39,
+            "line": 859,
+            "opcode": 25,
+            "next": [
+              40
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 40,
+            "line": 859,
+            "opcode": 192,
+            "next": [
+              41
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 41,
+            "line": 859,
+            "opcode": 182,
+            "next": [
+              42
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 42,
+            "line": 859,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 43,
+            "line": 861,
+            "opcode": 25,
+            "next": [
+              44
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 44,
+            "line": 861,
+            "opcode": 193,
+            "next": [
+              45
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 45,
+            "line": 861,
+            "opcode": 153,
+            "next": [
+              46,
+              54
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 46,
+            "line": 862,
+            "opcode": 25,
+            "next": [
+              47
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 47,
+            "line": 862,
+            "opcode": 25,
+            "next": [
+              48
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 48,
+            "line": 862,
+            "opcode": 25,
+            "next": [
+              49
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 49,
+            "line": 862,
+            "opcode": 192,
+            "next": [
+              50
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 50,
+            "line": 862,
+            "opcode": 25,
+            "next": [
+              51
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 51,
+            "line": 862,
+            "opcode": 192,
+            "next": [
+              52
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 52,
+            "line": 862,
+            "opcode": 182,
+            "next": [
+              53
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 53,
+            "line": 862,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 54,
+            "line": 864,
+            "opcode": 25,
+            "next": [
+              55
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 55,
+            "line": 864,
+            "opcode": 193,
+            "next": [
+              56
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 56,
+            "line": 864,
+            "opcode": 153,
+            "next": [
+              57,
+              65
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 57,
+            "line": 865,
+            "opcode": 25,
+            "next": [
+              58
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 58,
+            "line": 865,
+            "opcode": 25,
+            "next": [
+              59
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 59,
+            "line": 865,
+            "opcode": 25,
+            "next": [
+              60
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 60,
+            "line": 865,
+            "opcode": 192,
+            "next": [
+              61
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 61,
+            "line": 865,
+            "opcode": 25,
+            "next": [
+              62
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 62,
+            "line": 865,
+            "opcode": 192,
+            "next": [
+              63
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 63,
+            "line": 865,
+            "opcode": 182,
+            "next": [
+              64
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 64,
+            "line": 865,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 65,
+            "line": 867,
+            "opcode": 25,
+            "next": [
+              66
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 66,
+            "line": 867,
+            "opcode": 193,
+            "next": [
+              67
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 67,
+            "line": 867,
+            "opcode": 153,
+            "next": [
+              68,
+              76
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 68,
+            "line": 868,
+            "opcode": 25,
+            "next": [
+              69
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 69,
+            "line": 868,
+            "opcode": 25,
+            "next": [
+              70
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 70,
+            "line": 868,
+            "opcode": 25,
+            "next": [
+              71
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 71,
+            "line": 868,
+            "opcode": 192,
+            "next": [
+              72
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 72,
+            "line": 868,
+            "opcode": 25,
+            "next": [
+              73
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 73,
+            "line": 868,
+            "opcode": 192,
+            "next": [
+              74
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 74,
+            "line": 868,
+            "opcode": 182,
+            "next": [
+              75
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 75,
+            "line": 868,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 76,
+            "line": 870,
+            "opcode": 25,
+            "next": [
+              77
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 77,
+            "line": 870,
+            "opcode": 193,
+            "next": [
+              78
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 78,
+            "line": 870,
+            "opcode": 153,
+            "next": [
+              79,
+              87
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 79,
+            "line": 871,
+            "opcode": 25,
+            "next": [
+              80
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 80,
+            "line": 871,
+            "opcode": 25,
+            "next": [
+              81
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 81,
+            "line": 871,
+            "opcode": 25,
+            "next": [
+              82
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 82,
+            "line": 871,
+            "opcode": 192,
+            "next": [
+              83
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 83,
+            "line": 871,
+            "opcode": 25,
+            "next": [
+              84
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 84,
+            "line": 871,
+            "opcode": 192,
+            "next": [
+              85
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 85,
+            "line": 871,
+            "opcode": 182,
+            "next": [
+              86
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 86,
+            "line": 871,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 87,
+            "line": 873,
+            "opcode": 25,
+            "next": [
+              88
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 88,
+            "line": 873,
+            "opcode": 193,
+            "next": [
+              89
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 89,
+            "line": 873,
+            "opcode": 153,
+            "next": [
+              90,
+              98
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 90,
+            "line": 874,
+            "opcode": 25,
+            "next": [
+              91
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 91,
+            "line": 874,
+            "opcode": 25,
+            "next": [
+              92
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 92,
+            "line": 874,
+            "opcode": 25,
+            "next": [
+              93
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 93,
+            "line": 874,
+            "opcode": 192,
+            "next": [
+              94
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 94,
+            "line": 874,
+            "opcode": 25,
+            "next": [
+              95
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 95,
+            "line": 874,
+            "opcode": 192,
+            "next": [
+              96
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 96,
+            "line": 874,
+            "opcode": 182,
+            "next": [
+              97
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 97,
+            "line": 874,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 98,
+            "line": 876,
+            "opcode": 25,
+            "next": [
+              99
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 99,
+            "line": 876,
+            "opcode": 193,
+            "next": [
+              100
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 100,
+            "line": 876,
+            "opcode": 153,
+            "next": [
+              101,
+              109
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 101,
+            "line": 877,
+            "opcode": 25,
+            "next": [
+              102
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 102,
+            "line": 877,
+            "opcode": 25,
+            "next": [
+              103
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 103,
+            "line": 877,
+            "opcode": 25,
+            "next": [
+              104
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 104,
+            "line": 877,
+            "opcode": 192,
+            "next": [
+              105
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 105,
+            "line": 877,
+            "opcode": 25,
+            "next": [
+              106
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 106,
+            "line": 877,
+            "opcode": 192,
+            "next": [
+              107
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 107,
+            "line": 877,
+            "opcode": 182,
+            "next": [
+              108
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 108,
+            "line": 877,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 109,
+            "line": 880,
+            "opcode": 25,
+            "next": [
+              110
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 110,
+            "line": 880,
+            "opcode": 25,
+            "next": [
+              111
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 111,
+            "line": 880,
+            "opcode": 25,
+            "next": [
+              112
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 112,
+            "line": 880,
+            "opcode": 192,
+            "next": [
+              113
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 113,
+            "line": 880,
+            "opcode": 25,
+            "next": [
+              114
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 114,
+            "line": 880,
+            "opcode": 192,
+            "next": [
+              115
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 115,
+            "line": 880,
+            "opcode": 182,
+            "next": [
+              116
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 116,
+            "line": 880,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 117,
+            "line": 884,
+            "opcode": 25,
+            "next": [
+              118
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 118,
+            "line": 884,
+            "opcode": 198,
+            "next": [
+              119,
+              125
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 119,
+            "line": 884,
+            "opcode": 25,
+            "next": [
+              120
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 120,
+            "line": 884,
+            "opcode": 25,
+            "next": [
+              121
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 121,
+            "line": 884,
+            "opcode": 182,
+            "next": [
+              122
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 122,
+            "line": 884,
+            "opcode": 153,
+            "next": [
+              123,
+              125
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 123,
+            "line": 885,
+            "opcode": 25,
+            "next": [
+              124
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 124,
+            "line": 885,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 125,
+            "line": 888,
+            "opcode": 25,
+            "next": [
+              126
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 126,
+            "line": 888,
+            "opcode": 180,
+            "next": [
+              127
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 127,
+            "line": 888,
+            "opcode": 187,
+            "next": [
+              128
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 128,
+            "line": 888,
+            "opcode": 89,
+            "next": [
+              129
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 129,
+            "line": 888,
+            "opcode": 25,
+            "next": [
+              130
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 130,
+            "line": 888,
+            "opcode": 25,
+            "next": [
+              131
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 131,
+            "line": 888,
+            "opcode": 25,
+            "next": [
+              132
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 132,
+            "line": 888,
+            "opcode": 25,
+            "next": [
+              133
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 133,
+            "line": 888,
+            "opcode": 183,
+            "next": [
+              134
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 134,
+            "line": 888,
+            "opcode": 185,
+            "next": [
+              135
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 135,
+            "line": 888,
+            "opcode": 87,
+            "next": [
+              136
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 136,
+            "line": 902,
+            "opcode": 25,
+            "next": [
+              137
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 137,
+            "line": 902,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          }
+        ],
+        "branches_to_sites": [],
+        "measurement": "PASS",
+        "test": {
+          "status": "ASSERTION",
+          "detail": "Exception in thread \"main\" java.lang.AssertionError: A null field name was accepted for Object\n\tat org.apache.commons.lang3.builder.WitRegression.main(WitRegression.java:13)\n"
+        },
+        "traced_test": {
+          "status": "ASSERTION",
+          "detail": "ang/Object;)Lorg/apache/commons/lang3/builder/DiffBuilder;#5\nWITCHECK-HIT org.apache.commons.lang3.builder.DiffBuilder#append(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)Lorg/apache/commons/lang3/builder/DiffBuilder;#7\nWITCHECK-EDGE org.apache.commons.lang3.builder.DiffBuilder#append(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)Lorg/apache/commons/lang3/builder/DiffBuilder;#7->org.apache.commons.lang3.builder.DiffBuilder#append(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)Lorg/apache/commons/lang3/builder/DiffBuilder;#8\nWITCHECK-HIT org.apache.commons.lang3.builder.DiffBuilder#append(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)Lorg/apache/commons/lang3/builder/DiffBuilder;#8\nException in thread \"main\" java.lang.AssertionError: A null field name was accepted for Object\n\tat org.apache.commons.lang3.builder.WitRegression.main(WitRegression.java:13)\n",
+          "branches_to_sites": [],
+          "hits": [
+            0,
+            2,
+            5,
+            7,
+            8
+          ]
+        }
+      },
+      "after": {
+        "owner": "org.apache.commons.lang3.builder.DiffBuilder",
+        "name": "append",
+        "descriptor": "(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)Lorg/apache/commons/lang3/builder/DiffBuilder;",
+        "signature": "org.apache.commons.lang3.builder.DiffBuilder.append(java.lang.String, java.lang.Object, java.lang.Object)",
+        "file": "org/apache/commons/lang3/builder/DiffBuilder.java",
+        "line": 836,
+        "source": "public DiffBuilder append(final String fieldName, final Object lhs,\n            final Object rhs) {\n        if (fieldName == null) {\n            throw new IllegalArgumentException(\"Field name cannot be null\");\n        }\n        if (objectsTriviallyEqual) {\n            return this;\n        }\n        if (lhs == rhs) {\n            return this;\n        }\n\n        Object objectToTest;\n        if (lhs != null) {\n            objectToTest = lhs;\n        } else {\n            // rhs cannot be null, as lhs != rhs\n            objectToTest = rhs;\n        }\n\n        if (objectToTest.getClass().isArray()) {\n            if (objectToTest instanceof boolean[]) {\n                return append(fieldName, (boolean[]) lhs, (boolean[]) rhs);\n            }\n            if (objectToTest instanceof byte[]) {\n                return append(fieldName, (byte[]) lhs, (byte[]) rhs);\n            }\n            if (objectToTest instanceof char[]) {\n                return append(fieldName, (char[]) lhs, (char[]) rhs);\n            }\n            if (objectToTest instanceof double[]) {\n                return append(fieldName, (double[]) lhs, (double[]) rhs);\n            }\n            if (objectToTest instanceof float[]) {\n                return append(fieldName, (float[]) lhs, (float[]) rhs);\n            }\n            if (objectToTest instanceof int[]) {\n                return append(fieldName, (int[]) lhs, (int[]) rhs);\n            }\n            if (objectToTest instanceof long[]) {\n                return append(fieldName, (long[]) lhs, (long[]) rhs);\n            }\n            if (objectToTest instanceof short[]) {\n                return append(fieldName, (short[]) lhs, (short[]) rhs);\n            }\n\n            return append(fieldName, (Object[]) lhs, (Object[]) rhs);\n        }\n\n        // Not array type\n        if (lhs != null && lhs.equals(rhs)) {\n            return this;\n        }\n\n        diffs.add(new Diff<Object>(fieldName) {\n            private static final long serialVersionUID = 1L;\n\n            @Override\n            public Object getLeft() {\n                return lhs;\n            }\n\n            @Override\n            public Object getRight() {\n                return rhs;\n            }\n        });\n\n        return this;\n    }",
+        "wit": [
+          {
+            "exception": "throw new IllegalArgumentException(\"Field name cannot be null\");",
+            "pathCojunction": "(fieldName == null)",
+            "simplifiedPathConjunction": "fieldName == null",
+            "maybe": false,
+            "throwingLine": 839,
+            "callSequence": [
+              "org.apache.commons.lang3.builder.DiffBuilder.append(java.lang.String, java.lang.Object, java.lang.Object)"
+            ],
+            "z3Inputs": "[fieldName0_isNull = True]\n"
+          }
+        ],
+        "cfg": [
+          {
+            "id": 0,
+            "line": 838,
+            "opcode": 25,
+            "next": [
+              1
+            ],
+            "possible_handlers": [],
+            "tags": [
+              "ENTRY"
+            ],
+            "existing": true
+          },
+          {
+            "id": 1,
+            "line": 838,
+            "opcode": 199,
+            "next": [
+              2,
+              7
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 2,
+            "line": 839,
+            "opcode": 187,
+            "next": [
+              3
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 3,
+            "line": 839,
+            "opcode": 89,
+            "next": [
+              4
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 4,
+            "line": 839,
+            "opcode": 18,
+            "next": [
+              5
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 5,
+            "line": 839,
+            "opcode": 183,
+            "next": [
+              6
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 6,
+            "line": 839,
+            "opcode": 191,
+            "next": [],
+            "possible_handlers": [],
+            "tags": [
+              "ATHROW"
+            ],
+            "existing": false,
+            "generated": true
+          },
+          {
+            "id": 7,
+            "line": 841,
+            "opcode": 25,
+            "next": [
+              8
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 8,
+            "line": 841,
+            "opcode": 180,
+            "next": [
+              9
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 9,
+            "line": 841,
+            "opcode": 153,
+            "next": [
+              10,
+              12
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 10,
+            "line": 842,
+            "opcode": 25,
+            "next": [
+              11
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 11,
+            "line": 842,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 12,
+            "line": 844,
+            "opcode": 25,
+            "next": [
+              13
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 13,
+            "line": 844,
+            "opcode": 25,
+            "next": [
+              14
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 14,
+            "line": 844,
+            "opcode": 166,
+            "next": [
+              15,
+              17
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 15,
+            "line": 845,
+            "opcode": 25,
+            "next": [
+              16
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 16,
+            "line": 845,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 17,
+            "line": 849,
+            "opcode": 25,
+            "next": [
+              18
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 18,
+            "line": 849,
+            "opcode": 198,
+            "next": [
+              19,
+              22
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 19,
+            "line": 850,
+            "opcode": 25,
+            "next": [
+              20
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 20,
+            "line": 850,
+            "opcode": 58,
+            "next": [
+              21
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 21,
+            "line": 850,
+            "opcode": 167,
+            "next": [
+              24
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 22,
+            "line": 853,
+            "opcode": 25,
+            "next": [
+              23
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 23,
+            "line": 853,
+            "opcode": 58,
+            "next": [
+              24
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 24,
+            "line": 856,
+            "opcode": 25,
+            "next": [
+              25
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 25,
+            "line": 856,
+            "opcode": 182,
+            "next": [
+              26
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 26,
+            "line": 856,
+            "opcode": 182,
+            "next": [
+              27
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 27,
+            "line": 856,
+            "opcode": 153,
+            "next": [
+              28,
+              124
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 28,
+            "line": 857,
+            "opcode": 25,
+            "next": [
+              29
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 29,
+            "line": 857,
+            "opcode": 193,
+            "next": [
+              30
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 30,
+            "line": 857,
+            "opcode": 153,
+            "next": [
+              31,
+              39
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 31,
+            "line": 858,
+            "opcode": 25,
+            "next": [
+              32
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 32,
+            "line": 858,
+            "opcode": 25,
+            "next": [
+              33
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 33,
+            "line": 858,
+            "opcode": 25,
+            "next": [
+              34
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 34,
+            "line": 858,
+            "opcode": 192,
+            "next": [
+              35
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 35,
+            "line": 858,
+            "opcode": 25,
+            "next": [
+              36
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 36,
+            "line": 858,
+            "opcode": 192,
+            "next": [
+              37
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 37,
+            "line": 858,
+            "opcode": 182,
+            "next": [
+              38
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 38,
+            "line": 858,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 39,
+            "line": 860,
+            "opcode": 25,
+            "next": [
+              40
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 40,
+            "line": 860,
+            "opcode": 193,
+            "next": [
+              41
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 41,
+            "line": 860,
+            "opcode": 153,
+            "next": [
+              42,
+              50
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 42,
+            "line": 861,
+            "opcode": 25,
+            "next": [
+              43
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 43,
+            "line": 861,
+            "opcode": 25,
+            "next": [
+              44
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 44,
+            "line": 861,
+            "opcode": 25,
+            "next": [
+              45
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 45,
+            "line": 861,
+            "opcode": 192,
+            "next": [
+              46
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 46,
+            "line": 861,
+            "opcode": 25,
+            "next": [
+              47
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 47,
+            "line": 861,
+            "opcode": 192,
+            "next": [
+              48
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 48,
+            "line": 861,
+            "opcode": 182,
+            "next": [
+              49
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 49,
+            "line": 861,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 50,
+            "line": 863,
+            "opcode": 25,
+            "next": [
+              51
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 51,
+            "line": 863,
+            "opcode": 193,
+            "next": [
+              52
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 52,
+            "line": 863,
+            "opcode": 153,
+            "next": [
+              53,
+              61
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 53,
+            "line": 864,
+            "opcode": 25,
+            "next": [
+              54
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 54,
+            "line": 864,
+            "opcode": 25,
+            "next": [
+              55
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 55,
+            "line": 864,
+            "opcode": 25,
+            "next": [
+              56
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 56,
+            "line": 864,
+            "opcode": 192,
+            "next": [
+              57
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 57,
+            "line": 864,
+            "opcode": 25,
+            "next": [
+              58
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 58,
+            "line": 864,
+            "opcode": 192,
+            "next": [
+              59
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 59,
+            "line": 864,
+            "opcode": 182,
+            "next": [
+              60
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 60,
+            "line": 864,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 61,
+            "line": 866,
+            "opcode": 25,
+            "next": [
+              62
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 62,
+            "line": 866,
+            "opcode": 193,
+            "next": [
+              63
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 63,
+            "line": 866,
+            "opcode": 153,
+            "next": [
+              64,
+              72
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 64,
+            "line": 867,
+            "opcode": 25,
+            "next": [
+              65
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 65,
+            "line": 867,
+            "opcode": 25,
+            "next": [
+              66
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 66,
+            "line": 867,
+            "opcode": 25,
+            "next": [
+              67
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 67,
+            "line": 867,
+            "opcode": 192,
+            "next": [
+              68
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 68,
+            "line": 867,
+            "opcode": 25,
+            "next": [
+              69
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 69,
+            "line": 867,
+            "opcode": 192,
+            "next": [
+              70
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 70,
+            "line": 867,
+            "opcode": 182,
+            "next": [
+              71
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 71,
+            "line": 867,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 72,
+            "line": 869,
+            "opcode": 25,
+            "next": [
+              73
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 73,
+            "line": 869,
+            "opcode": 193,
+            "next": [
+              74
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 74,
+            "line": 869,
+            "opcode": 153,
+            "next": [
+              75,
+              83
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 75,
+            "line": 870,
+            "opcode": 25,
+            "next": [
+              76
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 76,
+            "line": 870,
+            "opcode": 25,
+            "next": [
+              77
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 77,
+            "line": 870,
+            "opcode": 25,
+            "next": [
+              78
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 78,
+            "line": 870,
+            "opcode": 192,
+            "next": [
+              79
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 79,
+            "line": 870,
+            "opcode": 25,
+            "next": [
+              80
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 80,
+            "line": 870,
+            "opcode": 192,
+            "next": [
+              81
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 81,
+            "line": 870,
+            "opcode": 182,
+            "next": [
+              82
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 82,
+            "line": 870,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 83,
+            "line": 872,
+            "opcode": 25,
+            "next": [
+              84
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 84,
+            "line": 872,
+            "opcode": 193,
+            "next": [
+              85
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 85,
+            "line": 872,
+            "opcode": 153,
+            "next": [
+              86,
+              94
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 86,
+            "line": 873,
+            "opcode": 25,
+            "next": [
+              87
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 87,
+            "line": 873,
+            "opcode": 25,
+            "next": [
+              88
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 88,
+            "line": 873,
+            "opcode": 25,
+            "next": [
+              89
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 89,
+            "line": 873,
+            "opcode": 192,
+            "next": [
+              90
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 90,
+            "line": 873,
+            "opcode": 25,
+            "next": [
+              91
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 91,
+            "line": 873,
+            "opcode": 192,
+            "next": [
+              92
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 92,
+            "line": 873,
+            "opcode": 182,
+            "next": [
+              93
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 93,
+            "line": 873,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 94,
+            "line": 875,
+            "opcode": 25,
+            "next": [
+              95
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 95,
+            "line": 875,
+            "opcode": 193,
+            "next": [
+              96
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 96,
+            "line": 875,
+            "opcode": 153,
+            "next": [
+              97,
+              105
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 97,
+            "line": 876,
+            "opcode": 25,
+            "next": [
+              98
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 98,
+            "line": 876,
+            "opcode": 25,
+            "next": [
+              99
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 99,
+            "line": 876,
+            "opcode": 25,
+            "next": [
+              100
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 100,
+            "line": 876,
+            "opcode": 192,
+            "next": [
+              101
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 101,
+            "line": 876,
+            "opcode": 25,
+            "next": [
+              102
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 102,
+            "line": 876,
+            "opcode": 192,
+            "next": [
+              103
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 103,
+            "line": 876,
+            "opcode": 182,
+            "next": [
+              104
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 104,
+            "line": 876,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 105,
+            "line": 878,
+            "opcode": 25,
+            "next": [
+              106
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 106,
+            "line": 878,
+            "opcode": 193,
+            "next": [
+              107
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 107,
+            "line": 878,
+            "opcode": 153,
+            "next": [
+              108,
+              116
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 108,
+            "line": 879,
+            "opcode": 25,
+            "next": [
+              109
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 109,
+            "line": 879,
+            "opcode": 25,
+            "next": [
+              110
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 110,
+            "line": 879,
+            "opcode": 25,
+            "next": [
+              111
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 111,
+            "line": 879,
+            "opcode": 192,
+            "next": [
+              112
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 112,
+            "line": 879,
+            "opcode": 25,
+            "next": [
+              113
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 113,
+            "line": 879,
+            "opcode": 192,
+            "next": [
+              114
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 114,
+            "line": 879,
+            "opcode": 182,
+            "next": [
+              115
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 115,
+            "line": 879,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 116,
+            "line": 882,
+            "opcode": 25,
+            "next": [
+              117
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 117,
+            "line": 882,
+            "opcode": 25,
+            "next": [
+              118
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 118,
+            "line": 882,
+            "opcode": 25,
+            "next": [
+              119
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 119,
+            "line": 882,
+            "opcode": 192,
+            "next": [
+              120
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 120,
+            "line": 882,
+            "opcode": 25,
+            "next": [
+              121
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 121,
+            "line": 882,
+            "opcode": 192,
+            "next": [
+              122
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 122,
+            "line": 882,
+            "opcode": 182,
+            "next": [
+              123
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 123,
+            "line": 882,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 124,
+            "line": 886,
+            "opcode": 25,
+            "next": [
+              125
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 125,
+            "line": 886,
+            "opcode": 198,
+            "next": [
+              126,
+              132
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 126,
+            "line": 886,
+            "opcode": 25,
+            "next": [
+              127
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 127,
+            "line": 886,
+            "opcode": 25,
+            "next": [
+              128
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 128,
+            "line": 886,
+            "opcode": 182,
+            "next": [
+              129
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 129,
+            "line": 886,
+            "opcode": 153,
+            "next": [
+              130,
+              132
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 130,
+            "line": 887,
+            "opcode": 25,
+            "next": [
+              131
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 131,
+            "line": 887,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 132,
+            "line": 890,
+            "opcode": 25,
+            "next": [
+              133
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 133,
+            "line": 890,
+            "opcode": 180,
+            "next": [
+              134
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 134,
+            "line": 890,
+            "opcode": 187,
+            "next": [
+              135
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 135,
+            "line": 890,
+            "opcode": 89,
+            "next": [
+              136
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 136,
+            "line": 890,
+            "opcode": 25,
+            "next": [
+              137
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 137,
+            "line": 890,
+            "opcode": 25,
+            "next": [
+              138
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 138,
+            "line": 890,
+            "opcode": 25,
+            "next": [
+              139
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 139,
+            "line": 890,
+            "opcode": 25,
+            "next": [
+              140
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 140,
+            "line": 890,
+            "opcode": 183,
+            "next": [
+              141
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 141,
+            "line": 890,
+            "opcode": 185,
+            "next": [
+              142
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 142,
+            "line": 890,
+            "opcode": 87,
+            "next": [
+              143
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 143,
+            "line": 904,
+            "opcode": 25,
+            "next": [
+              144
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 144,
+            "line": 904,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          }
+        ],
+        "branches_to_sites": [
+          {
+            "src": 1,
+            "dst": 2,
+            "line": 838,
+            "existing": false,
+            "generated": true
+          }
+        ],
+        "measurement": "PASS",
+        "test": {
+          "status": "PASS"
+        },
+        "traced_test": {
+          "status": "PASS",
+          "branches_to_sites": [
+            [
+              1,
+              2
+            ]
+          ],
+          "hits": [
+            0,
+            1,
+            2,
+            6,
+            7,
+            9,
+            12,
+            14,
+            15
+          ]
+        }
+      },
+      "wit_added": [
+        [
+          "throw new IllegalArgumentException(\"Field name cannot be null\");",
+          "(fieldName == null)"
+        ]
+      ],
+      "wit_removed": [],
+      "model": "replay",
+      "result": "BEHAVIOR_CHANGE"
+    },
+    {
+      "key": "org.apache.commons.lang3.builder.DiffBuilder#append(Ljava/lang/String;[Ljava/lang/Object;[Ljava/lang/Object;)Lorg/apache/commons/lang3/builder/DiffBuilder;",
+      "case": "b61d11012070e034b7fc",
+      "before": {
+        "owner": "org.apache.commons.lang3.builder.DiffBuilder",
+        "name": "append",
+        "descriptor": "(Ljava/lang/String;[Ljava/lang/Object;[Ljava/lang/Object;)Lorg/apache/commons/lang3/builder/DiffBuilder;",
+        "signature": "org.apache.commons.lang3.builder.DiffBuilder.append(java.lang.String, java.lang.Object[], java.lang.Object[])",
+        "file": "org/apache/commons/lang3/builder/DiffBuilder.java",
+        "line": 918,
+        "source": "public DiffBuilder append(final String fieldName, final Object[] lhs,\n            final Object[] rhs) {\n        if (objectsTriviallyEqual) {\n            return this;\n        }\n\n        if (!Arrays.equals(lhs, rhs)) {\n            diffs.add(new Diff<Object[]>(fieldName) {\n                private static final long serialVersionUID = 1L;\n\n                @Override\n                public Object[] getLeft() {\n                    return lhs;\n                }\n\n                @Override\n                public Object[] getRight() {\n                    return rhs;\n                }\n            });\n        }\n\n        return this;\n    }",
+        "wit": [],
+        "cfg": [
+          {
+            "id": 0,
+            "line": 920,
+            "opcode": 25,
+            "next": [
+              1
+            ],
+            "possible_handlers": [],
+            "tags": [
+              "ENTRY"
+            ],
+            "existing": true
+          },
+          {
+            "id": 1,
+            "line": 920,
+            "opcode": 180,
+            "next": [
+              2
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 2,
+            "line": 920,
+            "opcode": 153,
+            "next": [
+              3,
+              5
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 3,
+            "line": 921,
+            "opcode": 25,
+            "next": [
+              4
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 4,
+            "line": 921,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 5,
+            "line": 924,
+            "opcode": 25,
+            "next": [
+              6
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 6,
+            "line": 924,
+            "opcode": 25,
+            "next": [
+              7
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 7,
+            "line": 924,
+            "opcode": 184,
+            "next": [
+              8
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 8,
+            "line": 924,
+            "opcode": 154,
+            "next": [
+              9,
+              20
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 9,
+            "line": 925,
+            "opcode": 25,
+            "next": [
+              10
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 10,
+            "line": 925,
+            "opcode": 180,
+            "next": [
+              11
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 11,
+            "line": 925,
+            "opcode": 187,
+            "next": [
+              12
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 12,
+            "line": 925,
+            "opcode": 89,
+            "next": [
+              13
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 13,
+            "line": 925,
+            "opcode": 25,
+            "next": [
+              14
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 14,
+            "line": 925,
+            "opcode": 25,
+            "next": [
+              15
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 15,
+            "line": 925,
+            "opcode": 25,
+            "next": [
+              16
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 16,
+            "line": 925,
+            "opcode": 25,
+            "next": [
+              17
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 17,
+            "line": 925,
+            "opcode": 183,
+            "next": [
+              18
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 18,
+            "line": 925,
+            "opcode": 185,
+            "next": [
+              19
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 19,
+            "line": 925,
+            "opcode": 87,
+            "next": [
+              20
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 20,
+            "line": 940,
+            "opcode": 25,
+            "next": [
+              21
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 21,
+            "line": 940,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          }
+        ],
+        "branches_to_sites": [],
+        "measurement": "PASS",
+        "test": {
+          "status": "ASSERTION",
+          "detail": "Exception in thread \"main\" java.lang.AssertionError: A null field name was accepted for Object[]\n\tat org.apache.commons.lang3.builder.WitRegression.main(WitRegression.java:13)\n"
+        },
+        "traced_test": {
+          "status": "ASSERTION",
+          "detail": "Lorg/apache/commons/lang3/builder/DiffBuilder;#5\nWITCHECK-HIT org.apache.commons.lang3.builder.DiffBuilder#append(Ljava/lang/String;[Ljava/lang/Object;[Ljava/lang/Object;)Lorg/apache/commons/lang3/builder/DiffBuilder;#8\nWITCHECK-EDGE org.apache.commons.lang3.builder.DiffBuilder#append(Ljava/lang/String;[Ljava/lang/Object;[Ljava/lang/Object;)Lorg/apache/commons/lang3/builder/DiffBuilder;#8->org.apache.commons.lang3.builder.DiffBuilder#append(Ljava/lang/String;[Ljava/lang/Object;[Ljava/lang/Object;)Lorg/apache/commons/lang3/builder/DiffBuilder;#20\nWITCHECK-HIT org.apache.commons.lang3.builder.DiffBuilder#append(Ljava/lang/String;[Ljava/lang/Object;[Ljava/lang/Object;)Lorg/apache/commons/lang3/builder/DiffBuilder;#20\nException in thread \"main\" java.lang.AssertionError: A null field name was accepted for Object[]\n\tat org.apache.commons.lang3.builder.WitRegression.main(WitRegression.java:13)\n",
+          "branches_to_sites": [],
+          "hits": [
+            0,
+            2,
+            5,
+            8,
+            20
+          ]
+        }
+      },
+      "after": {
+        "owner": "org.apache.commons.lang3.builder.DiffBuilder",
+        "name": "append",
+        "descriptor": "(Ljava/lang/String;[Ljava/lang/Object;[Ljava/lang/Object;)Lorg/apache/commons/lang3/builder/DiffBuilder;",
+        "signature": "org.apache.commons.lang3.builder.DiffBuilder.append(java.lang.String, java.lang.Object[], java.lang.Object[])",
+        "file": "org/apache/commons/lang3/builder/DiffBuilder.java",
+        "line": 920,
+        "source": "public DiffBuilder append(final String fieldName, final Object[] lhs,\n            final Object[] rhs) {\n        if (fieldName == null) {\n            throw new IllegalArgumentException(\"Field name cannot be null\");\n        }\n        if (objectsTriviallyEqual) {\n            return this;\n        }\n\n        if (!Arrays.equals(lhs, rhs)) {\n            diffs.add(new Diff<Object[]>(fieldName) {\n                private static final long serialVersionUID = 1L;\n\n                @Override\n                public Object[] getLeft() {\n                    return lhs;\n                }\n\n                @Override\n                public Object[] getRight() {\n                    return rhs;\n                }\n            });\n        }\n\n        return this;\n    }",
+        "wit": [
+          {
+            "exception": "throw new IllegalArgumentException(\"Field name cannot be null\");",
+            "pathCojunction": "(fieldName == null)",
+            "simplifiedPathConjunction": "fieldName == null",
+            "maybe": false,
+            "throwingLine": 923,
+            "callSequence": [
+              "org.apache.commons.lang3.builder.DiffBuilder.append(java.lang.String, java.lang.Object[], java.lang.Object[])"
+            ],
+            "z3Inputs": "[fieldName0_isNull = True]\n"
+          }
+        ],
+        "cfg": [
+          {
+            "id": 0,
+            "line": 922,
+            "opcode": 25,
+            "next": [
+              1
+            ],
+            "possible_handlers": [],
+            "tags": [
+              "ENTRY"
+            ],
+            "existing": true
+          },
+          {
+            "id": 1,
+            "line": 922,
+            "opcode": 199,
+            "next": [
+              2,
+              7
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 2,
+            "line": 923,
+            "opcode": 187,
+            "next": [
+              3
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 3,
+            "line": 923,
+            "opcode": 89,
+            "next": [
+              4
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 4,
+            "line": 923,
+            "opcode": 18,
+            "next": [
+              5
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 5,
+            "line": 923,
+            "opcode": 183,
+            "next": [
+              6
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 6,
+            "line": 923,
+            "opcode": 191,
+            "next": [],
+            "possible_handlers": [],
+            "tags": [
+              "ATHROW"
+            ],
+            "existing": false,
+            "generated": true
+          },
+          {
+            "id": 7,
+            "line": 925,
+            "opcode": 25,
+            "next": [
+              8
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 8,
+            "line": 925,
+            "opcode": 180,
+            "next": [
+              9
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 9,
+            "line": 925,
+            "opcode": 153,
+            "next": [
+              10,
+              12
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 10,
+            "line": 926,
+            "opcode": 25,
+            "next": [
+              11
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 11,
+            "line": 926,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 12,
+            "line": 929,
+            "opcode": 25,
+            "next": [
+              13
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 13,
+            "line": 929,
+            "opcode": 25,
+            "next": [
+              14
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 14,
+            "line": 929,
+            "opcode": 184,
+            "next": [
+              15
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 15,
+            "line": 929,
+            "opcode": 154,
+            "next": [
+              16,
+              27
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 16,
+            "line": 930,
+            "opcode": 25,
+            "next": [
+              17
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 17,
+            "line": 930,
+            "opcode": 180,
+            "next": [
+              18
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 18,
+            "line": 930,
+            "opcode": 187,
+            "next": [
+              19
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 19,
+            "line": 930,
+            "opcode": 89,
+            "next": [
+              20
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 20,
+            "line": 930,
+            "opcode": 25,
+            "next": [
+              21
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 21,
+            "line": 930,
+            "opcode": 25,
+            "next": [
+              22
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 22,
+            "line": 930,
+            "opcode": 25,
+            "next": [
+              23
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 23,
+            "line": 930,
+            "opcode": 25,
+            "next": [
+              24
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 24,
+            "line": 930,
+            "opcode": 183,
+            "next": [
+              25
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 25,
+            "line": 930,
+            "opcode": 185,
+            "next": [
+              26
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 26,
+            "line": 930,
+            "opcode": 87,
+            "next": [
+              27
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 27,
+            "line": 945,
+            "opcode": 25,
+            "next": [
+              28
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 28,
+            "line": 945,
+            "opcode": 176,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          }
+        ],
+        "branches_to_sites": [
+          {
+            "src": 1,
+            "dst": 2,
+            "line": 922,
+            "existing": false,
+            "generated": true
+          }
+        ],
+        "measurement": "PASS",
+        "test": {
+          "status": "PASS"
+        },
+        "traced_test": {
+          "status": "PASS",
+          "branches_to_sites": [
+            [
+              1,
+              2
+            ]
+          ],
+          "hits": [
+            0,
+            1,
+            2,
+            6,
+            7,
+            9,
+            12,
+            15,
+            27
+          ]
+        }
+      },
+      "wit_added": [
+        [
+          "throw new IllegalArgumentException(\"Field name cannot be null\");",
+          "(fieldName == null)"
+        ]
+      ],
+      "wit_removed": [],
+      "model": "replay",
+      "result": "BEHAVIOR_CHANGE"
+    }
+  ],
+  "suites": [
+    "PASS",
+    "PASS"
+  ]
+}
