@@ -10,7 +10,7 @@
 <script defer src="site.js"></script>
 </head>
 <body>
-<header><nav aria-label="Principal"><a class="brand" href="#inicio"><img src="mark.svg" width="31" height="30" alt="">WITCheck</a><a href="#pr-1721">PR real</a><a href="#pipeline">GitHub Actions</a><a href="#relatorio">Relatório</a><a class="git" href="https://github.com/marcelomamorim/wit-check">GitHub ↗</a></nav></header>
+<header><nav aria-label="Principal"><a class="brand" href="#inicio"><img src="mark.svg" width="31" height="30" alt="">WITCheck</a><a href="#exemplo">Simulação</a><a href="#pipeline">GitHub Actions</a><a href="#relatorio">Relatório</a><a class="git" href="https://github.com/marcelomamorim/wit-check">GitHub ↗</a></nav></header>
 <main id="inicio">
 <div class="hero">
 <img src="mark.svg" width="100" height="88" alt="">
@@ -25,71 +25,58 @@ cd wit-check
 bash scripts/demo.sh</pre></div>
 <small>Mac ou Linux com Git e Docker em execução. A primeira execução baixa as dependências. Sem chave de IA.</small>
 </section>
-<section id="pr-1721">
-<div class="eyebrow">Estudo de caso / Apache Commons Lang</div>
-<h2>Um sinal de menos que passou pelos testes</h2>
-<p>O <a href="https://github.com/apache/commons-lang/pull/1721">PR #1721</a> corrigiu o método <code>UnicodeUnescaper.translate(CharSequence, int, Writer)</code>. Ele deveria ler quatro dígitos hexadecimais. Na entrada <code>\u-041</code>, o primeiro caractere do grupo é um sinal. O que acontece com ele?</p>
-<h3>1. Compare o método</h3>
-<div class="term"><div class="bar"><span>Antes · o conversor aceita o sinal</span><a href="https://github.com/apache/commons-lang/blob/04365e544f536fd67e6f6dcb2ca8e18c70fcf00b/src/main/java/org/apache/commons/lang3/text/translate/UnicodeUnescaper.java#L46">04365e5 ↗</a></div><pre>final CharSequence unicode = input.subSequence(index + i, index + i + 4);
-
-try {
-    final int value = Integer.parseInt(unicode.toString(), 16);
-    out.write((char) value);</pre></div>
-<div class="term"><div class="bar"><span>Depois · a validação rejeita o sinal</span><a href="https://github.com/apache/commons-lang/blob/4e1f3eef1f16de28c83d67040b7a5e554b81fcdf/src/main/java/org/apache/commons/lang3/text/translate/UnicodeUnescaper.java#L46">4e1f3ee ↗</a></div><pre>final CharSequence unicode = input.subSequence(index + i, index + i + 4);
-
-<span>final char firstChar = unicode.charAt(0);</span>
-<span>if (firstChar == &#x27;+&#x27; || firstChar == &#x27;-&#x27;) {</span>
-<span>    // Integer.parseInt accepts a leading sign, but a Unicode value is unsigned hex.</span>
-<span>    throw new IllegalArgumentException(&quot;Sign character in unicode value: &#x27;&quot; + unicode + &quot;&#x27;&quot;);</span>
-<span>}</span>
-try {
-    final int value = Integer.parseInt(unicode.toString(), 16);
-    out.write((char) value);</pre></div>
-<small>Trechos originais do Apache Commons Lang, sob <a href="https://github.com/apache/commons-lang/blob/4e1f3eef1f16de28c83d67040b7a5e554b81fcdf/LICENSE.txt">licença Apache 2.0</a>. Abra cada revisão para ver o método completo.</small>
-<h3>2. Siga o novo caminho excepcional</h3>
-<p><code>Integer.parseInt("-041", 16)</code> aceita um número negativo. Antes, o método convertia o resultado em caractere. Agora a validação interrompe a conversão antes de chamar <code>parseInt</code>.</p>
-<div class="path1721"><code>-041</code> → <code>firstChar == '-'</code> → <strong>IllegalArgumentException</strong></div>
-<p>Ao executar os testes anteriores da classe sobre o código novo, todos passaram, mas nenhum atingiu o novo <code>throw</code>. O WITCheck encontrou essa lacuna ao instrumentar o bytecode, as instruções que a máquina virtual Java executa.</p>
-<h3>3. Teste o comportamento esperado</h3>
-<p>O Codex gerou este teste com o prompt do WITCheck. Ele exige que a chamada lance <code>IllegalArgumentException</code>. Se ela retornar normalmente, o teste falha.</p>
-<div class="term"><button data-copy="test1721">Copiar</button><pre id="test1721">package org.apache.commons.lang3.text.translate;
-
-import java.io.StringWriter;
+<section id="exemplo">
+<div class="eyebrow">01 / Pull request simulado</div>
+<h2>Seis ingressos passam. E o sétimo?</h2>
+<p>Uma bilheteria vende ingressos a R$ 20 e passa a limitar cada compra a seis unidades. A suíte já testa zero e seis ingressos. Os dois testes continuam passando. Como saber se a nova regra está protegida?</p>
+<small>O projeto e o pull request são fictícios. Os resultados abaixo vêm de uma execução do WITCheck com Java 17.</small>
+<h3>1. O que mudou no método?</h3>
+<div class="term"><div class="bar">Antes · sete ingressos custavam R$ 140</div><pre>public static int total(int quantidade) {
+    if (quantidade &lt;= 0) {
+        throw new IllegalArgumentException(&quot;Quantidade deve ser positiva&quot;);
+    }
+    return quantidade * 20;
+}</pre></div>
+<div class="term"><div class="bar">Depois · a compra deve ser recusada</div><pre>public static int total(int quantidade) {
+    if (quantidade &lt;= 0) {
+        throw new IllegalArgumentException(&quot;Quantidade deve ser positiva&quot;);
+    }
+<span>    if (quantidade &gt; 6) {
+        throw new IllegalArgumentException(&quot;Limite de 6 ingressos&quot;);
+    }
+</span>    return quantidade * 20;
+}</pre></div>
+<h3>2. Qual caminho ficou sem teste?</h3>
+<p>O WIT inferiu a nova pré-condição <code>quantidade &gt; 6</code>. O WITCheck executou os testes da bilheteria e verificou que nenhum atingiu o novo <code>throw</code>. A menor entrada inteira que satisfaz a condição é <strong>7</strong>.</p>
+<figure><figcaption>O que cada entrada verifica</figcaption>
+<table><thead><tr><th>Quantidade</th><th>Antes</th><th>Depois</th><th>Teste</th></tr></thead>
+<tbody><tr><td>0</td><td>Recusa</td><td>Recusa</td><td>Existente</td></tr>
+<tr><td>6</td><td>R$ 120</td><td>R$ 120</td><td>Existente</td></tr>
+<tr><td>7</td><td>R$ 140</td><td>Recusa</td><td>Gerado</td></tr></tbody></table></figure>
+<h3>3. Como o teste protege a nova regra?</h3>
+<p>O teste gerado exige <code>IllegalArgumentException</code>. Se a compra for aceita, a execução chega ao <code>AssertionError</code>. Foi o que aconteceu na versão anterior. Na nova versão, o teste passou.</p>
+<div class="term"><button data-copy="teste">Copiar</button><pre id="teste">package demo;
 
 public class WitRegression {
-    public static void main(String[] args) throws Exception {
-        UnicodeUnescaper parser = new UnicodeUnescaper();
-        StringWriter out = new StringWriter();
+    public static void main(String[] args) {
         try {
-            parser.translate(&quot;\\u-041&quot;, 0, out);
-        } catch (IllegalArgumentException expected) {
+            Bilheteria.total(7);
+        } catch (IllegalArgumentException esperada) {
             return;
         }
-        throw new AssertionError(&quot;Signed escape accepted&quot;);
+        throw new AssertionError(&quot;A compra de 7 ingressos foi aceita&quot;);
     }
 }</pre></div>
-<figure><figcaption>Resultado do teste gerado</figcaption>
-<table><thead><tr><th>Versão</th><th>Resultado</th><th>O que ocorreu</th></tr></thead>
-<tbody><tr><td>04365e5</td><td>Falhou</td><td>Aceitou a entrada com sinal.</td></tr>
-<tr><td>4e1f3ee</td><td>Passou</td><td>Lançou a exceção esperada na linha 65.</td></tr></tbody></table></figure>
-<p><strong>O PR já resolvia a lacuna?</strong> Sim. O autor também adicionou <a href="https://github.com/apache/commons-lang/pull/1721/files">testSignedValue</a>, que alcançou o mesmo lançamento. O teste gerado detecta a mudança, mas não acrescenta cobertura desse ponto à versão final do PR.</p>
-<details><summary>Como conferir a medição no relatório</summary>
-<p>Compare as duas medições no <a href="replay/1721.json">extrato JSON</a>. Em ambas, o código novo é o mesmo. Na primeira, mantivemos os testes antigos. Na segunda, usamos os testes do PR.</p>
-<p>O nó 84 da linha 65 contém <code>ATHROW</code>, a instrução de lançamento. O campo <code>existing</code> muda de <code>false</code> para <code>true</code> ao incluir o teste do PR. Já <code>generated</code> é verdadeiro nas duas medições. O teste gerado percorreu o ramo 77 → 78 do sinal negativo. O ramo 74 → 78 do sinal positivo ficou fora desse teste.</p>
-<p>Usamos Java 17, a classe UnicodeUnescaper e sua classe de teste com AbstractLangTest, com as demais dependências do Commons Lang 3.20.0. A análise WIT não retornou pré-condições para o método. A evidência veio do fluxo de controle e da execução. O WITCheck recebeu o <a href="replay/1721.txt">teste gerado pelo Codex</a> via <code>--responses</code>, sem chamada externa de geração.</p></details>
-</section>
-<section id="exemplo">
-<div class="eyebrow">01 / Demonstração</div>
-<h2>Teste no Apache Commons Numbers</h2>
-<p>O <a href="https://github.com/apache/commons-numbers/commit/f5023f3201125a88e52902cd61a117ad2a76ac3b">commit f5023f3</a> mudou como dois métodos formatam a mensagem de erro. A exceção continua sendo <code>IllegalArgumentException</code> para entradas inválidas?</p>
-<div class="term"><button data-copy="real">Copiar</button><pre id="real">bash scripts/commons-numbers.sh</pre></div>
-<p>Na pasta <code>wit-check</code>, o script baixa os dois commits e compara o módulo <code>commons-numbers-primes</code>. Usamos dois testes adicionais escritos à mão para repetir o ensaio sem chamar um modelo.</p>
-<figure><figcaption>Resultado observado no Docker com Java 17</figcaption>
-<table><thead><tr><th>Entrada testada</th><th>Antes</th><th>Depois</th><th>Mutantes detectados</th></tr></thead>
-<tbody><tr><td><a href="replay/c2d1c5dfd65f0bbb87f9.txt">nextPrime(-1)</a></td><td>Passou</td><td>Passou</td><td>0 de 2</td></tr>
-<tr><td><a href="replay/92da0732d643516ee853.txt">primeFactors(1)</a></td><td>Passou</td><td>Passou</td><td>1 de 2</td></tr></tbody></table></figure>
-<p>A suíte já alcançava os dois lançamentos. Os testes adicionais confirmaram o tipo da exceção nas duas versões. Eles deixam o texto da mensagem sem verificação.</p>
-<details><summary>Por que três mutantes sobreviveram?</summary><p>Em <code>nextPrime</code>, a entrada negativa interrompe o método antes das duas alterações na linha 72. Em <code>primeFactors</code>, a entrada 1 distingue a condição invertida, mas não distingue <code>n &lt; 2</code> de <code>n &lt;= 2</code>. Para isso, teste também o limite 2 e verifique o retorno normal. O placar considera apenas os dois testes adicionais.</p></details>
+<div class="ganho"><strong>1 de 2 → 2 de 2</strong> lançamentos explícitos alcançados no método atualizado</div>
+<p>As duas regras lançam a mesma classe de exceção. O teste com zero já exercitava a primeira. Só o teste com sete atingiu a segunda. Se alguém retirar o limite de seis, esse teste falhará.</p>
+<details><summary>Como conferir a cobertura no relatório</summary>
+<p>No <a href="replay/bilheteria.json">JSON da simulação</a>, abra <code>changes[0].after.wit</code> e procure <code>quantidade &gt; 6</code>. O campo <code>throwingLine</code> aponta para a linha 9. Em <code>after.cfg</code>, o nó 14 contém <code>ATHROW</code>, a instrução de lançamento da máquina virtual Java. Os campos <code>existing: false</code> e <code>generated: true</code> indicam quem atingiu o ponto.</p>
+<p>Contamos os dois lançamentos distintos no método novo, primeiro com os testes existentes e depois incluindo o gerado. A medição não representa a cobertura de todos os caminhos do projeto. O resultado <code>BEHAVIOR_CHANGE</code> é esperado porque o limite mudou de propósito.</p></details>
+<h3>4. Reproduza no terminal</h3>
+<p>Na pasta do WITCheck, com Git e Docker, execute o comando abaixo. Ele cria duas revisões temporárias, roda o WIT e o JUnit e reaplica o teste gerado pelo Codex. Não requer chave de API.</p>
+<div class="term"><button data-copy="simular">Copiar</button><pre id="simular">bash examples/ingressos/run.sh</pre></div>
+<h3>Isso acontece em projetos reais?</h3>
+<p>Sim. Em um <a href="https://arxiv.org/abs/2105.00500">estudo de 27 bibliotecas Java de código aberto</a>, Lima e colegas observaram que instruções de lançamento e trechos de tratamento de exceções tinham cobertura inferior à do código em geral. O estudo documenta essa lacuna. A bilheteria é uma simulação criada para demonstrar como investigá-la.</p>
 </section>
 <section id="pipeline">
 <div class="eyebrow">02 / Integração contínua</div>
@@ -127,6 +114,7 @@ public class WitRegression {
 </section>
 <section id="referencias" aria-labelledby="titulo-referencias">
 <h2 id="titulo-referencias">Referências</h2>
+<p>Luan P. Lima, Lincoln S. Rocha, Carla I. M. Bezerra e Matheus Paixao. <a href="https://arxiv.org/abs/2105.00500">Assessing Exception Handling Testing Practices in Open-Source Libraries</a>. arXiv, 2021.</p>
 <p>Diego Marcilio e Carlo A. Furia. <a href="https://doi.org/10.1007/s10664-023-10392-x">Lightweight precise automatic extraction of exception preconditions in java methods</a>. <cite>Empirical Software Engineering</cite>, v. 29, artigo 30, 2024.</p>
 <p><cite>Exception-Path Context in LLM Test Generation: An Empirical Study on OpenJDK</cite>. Trabalho de conclusão de curso (TCC). Manuscrito não publicado.</p>
 </section>

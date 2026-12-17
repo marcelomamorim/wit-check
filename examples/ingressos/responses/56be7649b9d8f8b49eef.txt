@@ -1,0 +1,12 @@
+package demo;
+
+public class WitRegression {
+    public static void main(String[] args) {
+        try {
+            Bilheteria.total(7);
+        } catch (IllegalArgumentException esperada) {
+            return;
+        }
+        throw new AssertionError("A compra de 7 ingressos foi aceita");
+    }
+}

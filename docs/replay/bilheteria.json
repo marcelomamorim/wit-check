@@ -1,0 +1,468 @@
+{
+  "base": "7ed2d57c869a1cf938f9251838c20fb079f63b00",
+  "head": "7247d0252ad2cdf8118be6ecd42d365f31234298",
+  "strategy": "hybrid",
+  "provider": "dry-run",
+  "pit_limit": 0,
+  "changes": [
+    {
+      "key": "demo.Bilheteria#total(I)I",
+      "case": "56be7649b9d8f8b49eef",
+      "before": {
+        "owner": "demo.Bilheteria",
+        "name": "total",
+        "descriptor": "(I)I",
+        "signature": "demo.Bilheteria.total(int)",
+        "file": "demo/Bilheteria.java",
+        "line": 4,
+        "source": "public static int total(int quantidade) {\n        if (quantidade <= 0) {\n            throw new IllegalArgumentException(\"Quantidade deve ser positiva\");\n        }\n        return quantidade * 20;\n    }",
+        "wit": [
+          {
+            "exception": "throw new IllegalArgumentException(\"Quantidade deve ser positiva\");",
+            "pathCojunction": "(quantidade <= 0)",
+            "simplifiedPathConjunction": "quantidade <= 0",
+            "maybe": false,
+            "throwingLine": 6,
+            "callSequence": [
+              "demo.Bilheteria.total(int)"
+            ],
+            "z3Inputs": "[quantidade0 = 0]\n[quantidade0 = -1]\n[quantidade0 = -2]\n[quantidade0 = -3]\n[quantidade0 = -4]\n[quantidade0 = -5]\n[quantidade0 = -6]\n[quantidade0 = -7]\n[quantidade0 = -8]\n[quantidade0 = -9]\n"
+          }
+        ],
+        "cfg": [
+          {
+            "id": 0,
+            "line": 5,
+            "opcode": 21,
+            "next": [
+              1
+            ],
+            "possible_handlers": [],
+            "tags": [
+              "ENTRY"
+            ],
+            "existing": true
+          },
+          {
+            "id": 1,
+            "line": 5,
+            "opcode": 157,
+            "next": [
+              2,
+              7
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 2,
+            "line": 6,
+            "opcode": 187,
+            "next": [
+              3
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 3,
+            "line": 6,
+            "opcode": 89,
+            "next": [
+              4
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 4,
+            "line": 6,
+            "opcode": 18,
+            "next": [
+              5
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 5,
+            "line": 6,
+            "opcode": 183,
+            "next": [
+              6
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 6,
+            "line": 6,
+            "opcode": 191,
+            "next": [],
+            "possible_handlers": [],
+            "tags": [
+              "ATHROW"
+            ],
+            "existing": true,
+            "generated": null
+          },
+          {
+            "id": 7,
+            "line": 8,
+            "opcode": 21,
+            "next": [
+              8
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 8,
+            "line": 8,
+            "opcode": 16,
+            "next": [
+              9
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 9,
+            "line": 8,
+            "opcode": 104,
+            "next": [
+              10
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 10,
+            "line": 8,
+            "opcode": 172,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          }
+        ],
+        "branches_to_sites": [
+          {
+            "src": 1,
+            "dst": 2,
+            "line": 5,
+            "existing": true,
+            "generated": null
+          }
+        ],
+        "measurement": "PASS",
+        "test": {
+          "status": "ASSERTION",
+          "detail": "Exception in thread \"main\" java.lang.AssertionError: A compra de 7 ingressos foi aceita\n\tat demo.WitRegression.main(WitRegression.java:10)\n"
+        },
+        "traced_test": {
+          "status": "ASSERTION",
+          "detail": "WITCHECK-HIT demo.Bilheteria#total(I)I#0\nWITCHECK-HIT demo.Bilheteria#total(I)I#1\nWITCHECK-EDGE demo.Bilheteria#total(I)I#1->demo.Bilheteria#total(I)I#7\nWITCHECK-HIT demo.Bilheteria#total(I)I#7\nException in thread \"main\" java.lang.AssertionError: A compra de 7 ingressos foi aceita\n\tat demo.WitRegression.main(WitRegression.java:10)\n",
+          "branches_to_sites": [],
+          "hits": [
+            0,
+            1,
+            7
+          ]
+        }
+      },
+      "after": {
+        "owner": "demo.Bilheteria",
+        "name": "total",
+        "descriptor": "(I)I",
+        "signature": "demo.Bilheteria.total(int)",
+        "file": "demo/Bilheteria.java",
+        "line": 4,
+        "source": "public static int total(int quantidade) {\n        if (quantidade <= 0) {\n            throw new IllegalArgumentException(\"Quantidade deve ser positiva\");\n        }\n        if (quantidade > 6) {\n            throw new IllegalArgumentException(\"Limite de 6 ingressos\");\n        }\n        return quantidade * 20;\n    }",
+        "wit": [
+          {
+            "exception": "throw new IllegalArgumentException(\"Quantidade deve ser positiva\");",
+            "pathCojunction": "(quantidade <= 0)",
+            "simplifiedPathConjunction": "quantidade <= 0",
+            "maybe": false,
+            "throwingLine": 6,
+            "callSequence": [
+              "demo.Bilheteria.total(int)"
+            ],
+            "z3Inputs": "[quantidade0 = 0]\n[quantidade0 = -1]\n[quantidade0 = -2]\n[quantidade0 = -3]\n[quantidade0 = -4]\n[quantidade0 = -5]\n[quantidade0 = -6]\n[quantidade0 = -7]\n[quantidade0 = -8]\n[quantidade0 = -9]\n"
+          },
+          {
+            "exception": "throw new IllegalArgumentException(\"Limite de 6 ingressos\");",
+            "pathCojunction": "(!(quantidade <= 0)) && (quantidade > 6)",
+            "simplifiedPathConjunction": "quantidade > 6",
+            "maybe": false,
+            "throwingLine": 9,
+            "callSequence": [
+              "demo.Bilheteria.total(int)"
+            ],
+            "z3Inputs": "[quantidade0 = 7]\n[quantidade0 = 8]\n[quantidade0 = 9]\n[quantidade0 = 10]\n[quantidade0 = 11]\n[quantidade0 = 12]\n[quantidade0 = 13]\n[quantidade0 = 14]\n[quantidade0 = 15]\n[quantidade0 = 16]\n"
+          }
+        ],
+        "cfg": [
+          {
+            "id": 0,
+            "line": 5,
+            "opcode": 21,
+            "next": [
+              1
+            ],
+            "possible_handlers": [],
+            "tags": [
+              "ENTRY"
+            ],
+            "existing": true
+          },
+          {
+            "id": 1,
+            "line": 5,
+            "opcode": 157,
+            "next": [
+              2,
+              7
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 2,
+            "line": 6,
+            "opcode": 187,
+            "next": [
+              3
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 3,
+            "line": 6,
+            "opcode": 89,
+            "next": [
+              4
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 4,
+            "line": 6,
+            "opcode": 18,
+            "next": [
+              5
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 5,
+            "line": 6,
+            "opcode": 183,
+            "next": [
+              6
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 6,
+            "line": 6,
+            "opcode": 191,
+            "next": [],
+            "possible_handlers": [],
+            "tags": [
+              "ATHROW"
+            ],
+            "existing": true,
+            "generated": false
+          },
+          {
+            "id": 7,
+            "line": 8,
+            "opcode": 21,
+            "next": [
+              8
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 8,
+            "line": 8,
+            "opcode": 16,
+            "next": [
+              9
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 9,
+            "line": 8,
+            "opcode": 164,
+            "next": [
+              10,
+              15
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 10,
+            "line": 9,
+            "opcode": 187,
+            "next": [
+              11
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 11,
+            "line": 9,
+            "opcode": 89,
+            "next": [
+              12
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 12,
+            "line": 9,
+            "opcode": 18,
+            "next": [
+              13
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 13,
+            "line": 9,
+            "opcode": 183,
+            "next": [
+              14
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 14,
+            "line": 9,
+            "opcode": 191,
+            "next": [],
+            "possible_handlers": [],
+            "tags": [
+              "ATHROW"
+            ],
+            "existing": false,
+            "generated": true
+          },
+          {
+            "id": 15,
+            "line": 11,
+            "opcode": 21,
+            "next": [
+              16
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 16,
+            "line": 11,
+            "opcode": 16,
+            "next": [
+              17
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 17,
+            "line": 11,
+            "opcode": 104,
+            "next": [
+              18
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 18,
+            "line": 11,
+            "opcode": 172,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          }
+        ],
+        "branches_to_sites": [
+          {
+            "src": 1,
+            "dst": 2,
+            "line": 5,
+            "existing": true,
+            "generated": false
+          },
+          {
+            "src": 1,
+            "dst": 7,
+            "line": 5,
+            "existing": true,
+            "generated": true
+          },
+          {
+            "src": 9,
+            "dst": 10,
+            "line": 8,
+            "existing": false,
+            "generated": true
+          }
+        ],
+        "measurement": "PASS",
+        "test": {
+          "status": "PASS"
+        },
+        "traced_test": {
+          "status": "PASS",
+          "branches_to_sites": [
+            [
+              1,
+              7
+            ],
+            [
+              9,
+              10
+            ]
+          ],
+          "hits": [
+            0,
+            1,
+            7,
+            9,
+            10,
+            14
+          ]
+        }
+      },
+      "wit_added": [
+        [
+          "throw new IllegalArgumentException(\"Limite de 6 ingressos\");",
+          "(!(quantidade <= 0)) && (quantidade > 6)"
+        ]
+      ],
+      "wit_removed": [],
+      "model": "replay",
+      "result": "BEHAVIOR_CHANGE"
+    }
+  ],
+  "suites": [
+    "PASS",
+    "PASS"
+  ]
+}
