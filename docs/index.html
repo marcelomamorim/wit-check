@@ -10,7 +10,7 @@
 <script defer src="site.js"></script>
 </head>
 <body>
-<header><nav aria-label="Principal"><a class="brand" href="#inicio"><img src="mark.svg" width="31" height="30" alt="">WITCheck</a><a href="#exemplo">Projeto real</a><a href="#pipeline">GitHub Actions</a><a href="#relatorio">Relatório</a><a class="git" href="https://github.com/marcelomamorim/wit-check">GitHub ↗</a></nav></header>
+<header><nav aria-label="Principal"><a class="brand" href="#inicio"><img src="mark.svg" width="31" height="30" alt="">WITCheck</a><a href="#pr-1721">PR real</a><a href="#pipeline">GitHub Actions</a><a href="#relatorio">Relatório</a><a class="git" href="https://github.com/marcelomamorim/wit-check">GitHub ↗</a></nav></header>
 <main id="inicio">
 <div class="hero">
 <img src="mark.svg" width="100" height="88" alt="">
@@ -24,6 +24,59 @@
 cd wit-check
 bash scripts/demo.sh</pre></div>
 <small>Mac ou Linux com Git e Docker em execução. A primeira execução baixa as dependências. Sem chave de IA.</small>
+</section>
+<section id="pr-1721">
+<div class="eyebrow">Estudo de caso / Apache Commons Lang</div>
+<h2>Um sinal de menos que passou pelos testes</h2>
+<p>O <a href="https://github.com/apache/commons-lang/pull/1721">PR #1721</a> corrigiu o método <code>UnicodeUnescaper.translate(CharSequence, int, Writer)</code>. Ele deveria ler quatro dígitos hexadecimais. Na entrada <code>\u-041</code>, o primeiro caractere do grupo é um sinal. O que acontece com ele?</p>
+<h3>1. Compare o método</h3>
+<div class="term"><div class="bar"><span>Antes · o conversor aceita o sinal</span><a href="https://github.com/apache/commons-lang/blob/04365e544f536fd67e6f6dcb2ca8e18c70fcf00b/src/main/java/org/apache/commons/lang3/text/translate/UnicodeUnescaper.java#L46">04365e5 ↗</a></div><pre>final CharSequence unicode = input.subSequence(index + i, index + i + 4);
+
+try {
+    final int value = Integer.parseInt(unicode.toString(), 16);
+    out.write((char) value);</pre></div>
+<div class="term"><div class="bar"><span>Depois · a validação rejeita o sinal</span><a href="https://github.com/apache/commons-lang/blob/4e1f3eef1f16de28c83d67040b7a5e554b81fcdf/src/main/java/org/apache/commons/lang3/text/translate/UnicodeUnescaper.java#L46">4e1f3ee ↗</a></div><pre>final CharSequence unicode = input.subSequence(index + i, index + i + 4);
+
+<span>final char firstChar = unicode.charAt(0);</span>
+<span>if (firstChar == &#x27;+&#x27; || firstChar == &#x27;-&#x27;) {</span>
+<span>    // Integer.parseInt accepts a leading sign, but a Unicode value is unsigned hex.</span>
+<span>    throw new IllegalArgumentException(&quot;Sign character in unicode value: &#x27;&quot; + unicode + &quot;&#x27;&quot;);</span>
+<span>}</span>
+try {
+    final int value = Integer.parseInt(unicode.toString(), 16);
+    out.write((char) value);</pre></div>
+<small>Trechos originais do Apache Commons Lang, sob <a href="https://github.com/apache/commons-lang/blob/4e1f3eef1f16de28c83d67040b7a5e554b81fcdf/LICENSE.txt">licença Apache 2.0</a>. Abra cada revisão para ver o método completo.</small>
+<h3>2. Siga o novo caminho excepcional</h3>
+<p><code>Integer.parseInt("-041", 16)</code> aceita um número negativo. Antes, o método convertia o resultado em caractere. Agora a validação interrompe a conversão antes de chamar <code>parseInt</code>.</p>
+<div class="path1721"><code>-041</code> → <code>firstChar == '-'</code> → <strong>IllegalArgumentException</strong></div>
+<p>Ao executar os testes anteriores da classe sobre o código novo, todos passaram, mas nenhum atingiu o novo <code>throw</code>. O WITCheck encontrou essa lacuna ao instrumentar o bytecode, as instruções que a máquina virtual Java executa.</p>
+<h3>3. Teste o comportamento esperado</h3>
+<p>O Codex gerou este teste com o prompt do WITCheck. Ele exige que a chamada lance <code>IllegalArgumentException</code>. Se ela retornar normalmente, o teste falha.</p>
+<div class="term"><button data-copy="test1721">Copiar</button><pre id="test1721">package org.apache.commons.lang3.text.translate;
+
+import java.io.StringWriter;
+
+public class WitRegression {
+    public static void main(String[] args) throws Exception {
+        UnicodeUnescaper parser = new UnicodeUnescaper();
+        StringWriter out = new StringWriter();
+        try {
+            parser.translate(&quot;\\u-041&quot;, 0, out);
+        } catch (IllegalArgumentException expected) {
+            return;
+        }
+        throw new AssertionError(&quot;Signed escape accepted&quot;);
+    }
+}</pre></div>
+<figure><figcaption>Resultado do teste gerado</figcaption>
+<table><thead><tr><th>Versão</th><th>Resultado</th><th>O que ocorreu</th></tr></thead>
+<tbody><tr><td>04365e5</td><td>Falhou</td><td>Aceitou a entrada com sinal.</td></tr>
+<tr><td>4e1f3ee</td><td>Passou</td><td>Lançou a exceção esperada na linha 65.</td></tr></tbody></table></figure>
+<p><strong>O PR já resolvia a lacuna?</strong> Sim. O autor também adicionou <a href="https://github.com/apache/commons-lang/pull/1721/files">testSignedValue</a>, que alcançou o mesmo lançamento. O teste gerado detecta a mudança, mas não acrescenta cobertura desse ponto à versão final do PR.</p>
+<details><summary>Como conferir a medição no relatório</summary>
+<p>Compare as duas medições no <a href="replay/1721.json">extrato JSON</a>. Em ambas, o código novo é o mesmo. Na primeira, mantivemos os testes antigos. Na segunda, usamos os testes do PR.</p>
+<p>O nó 84 da linha 65 contém <code>ATHROW</code>, a instrução de lançamento. O campo <code>existing</code> muda de <code>false</code> para <code>true</code> ao incluir o teste do PR. Já <code>generated</code> é verdadeiro nas duas medições. O teste gerado percorreu o ramo 77 → 78 do sinal negativo. O ramo 74 → 78 do sinal positivo ficou fora desse teste.</p>
+<p>Usamos Java 17, a classe UnicodeUnescaper e sua classe de teste com AbstractLangTest, com as demais dependências do Commons Lang 3.20.0. A análise WIT não retornou pré-condições para o método. A evidência veio do fluxo de controle e da execução. O WITCheck recebeu o <a href="replay/1721.txt">teste gerado pelo Codex</a> via <code>--responses</code>, sem chamada externa de geração.</p></details>
 </section>
 <section id="exemplo">
 <div class="eyebrow">01 / Demonstração</div>

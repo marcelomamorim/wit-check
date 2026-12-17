@@ -1,0 +1,106 @@
+{
+  "testes anteriores": {
+    "base": "04365e544f536fd67e6f6dcb2ca8e18c70fcf00b",
+    "head": "4e1f3eef1f16de28c83d67040b7a5e554b81fcdf",
+    "suites": [
+      "PASS",
+      "PASS"
+    ],
+    "target": "org.apache.commons.lang3.text.translate.UnicodeUnescaper#translate(Ljava/lang/CharSequence;ILjava/io/Writer;)I",
+    "result": "BEHAVIOR_CHANGE",
+    "before": {
+      "status": "ASSERTION",
+      "detail": "Exception in thread \"main\" java.lang.AssertionError: Signed escape accepted\n\tat org.apache.commons.lang3.text.translate.WitRegression.main(WitRegression.java:14)\n"
+    },
+    "after": {
+      "status": "PASS"
+    },
+    "site": {
+      "id": 84,
+      "line": 65,
+      "opcode": 191,
+      "next": [],
+      "possible_handlers": [],
+      "tags": [
+        "ATHROW"
+      ],
+      "existing": false,
+      "generated": true
+    },
+    "branches": [
+      {
+        "src": 74,
+        "dst": 75,
+        "line": 63,
+        "existing": true,
+        "generated": true
+      },
+      {
+        "src": 74,
+        "dst": 78,
+        "line": 63,
+        "existing": false,
+        "generated": false
+      },
+      {
+        "src": 77,
+        "dst": 78,
+        "line": 63,
+        "existing": false,
+        "generated": true
+      }
+    ]
+  },
+  "testes do PR": {
+    "base": "04365e544f536fd67e6f6dcb2ca8e18c70fcf00b",
+    "head": "4e1f3eef1f16de28c83d67040b7a5e554b81fcdf",
+    "suites": [
+      "PASS",
+      "PASS"
+    ],
+    "target": "org.apache.commons.lang3.text.translate.UnicodeUnescaper#translate(Ljava/lang/CharSequence;ILjava/io/Writer;)I",
+    "result": "BEHAVIOR_CHANGE",
+    "before": {
+      "status": "ASSERTION",
+      "detail": "Exception in thread \"main\" java.lang.AssertionError: Signed escape accepted\n\tat org.apache.commons.lang3.text.translate.WitRegression.main(WitRegression.java:14)\n"
+    },
+    "after": {
+      "status": "PASS"
+    },
+    "site": {
+      "id": 84,
+      "line": 65,
+      "opcode": 191,
+      "next": [],
+      "possible_handlers": [],
+      "tags": [
+        "ATHROW"
+      ],
+      "existing": true,
+      "generated": true
+    },
+    "branches": [
+      {
+        "src": 74,
+        "dst": 75,
+        "line": 63,
+        "existing": true,
+        "generated": true
+      },
+      {
+        "src": 74,
+        "dst": 78,
+        "line": 63,
+        "existing": true,
+        "generated": false
+      },
+      {
+        "src": 77,
+        "dst": 78,
+        "line": 63,
+        "existing": true,
+        "generated": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+package org.apache.commons.lang3.text.translate;
+
+import java.io.StringWriter;
+
+public class WitRegression {
+    public static void main(String[] args) throws Exception {
+        UnicodeUnescaper parser = new UnicodeUnescaper();
+        StringWriter out = new StringWriter();
+        try {
+            parser.translate("\\u-041", 0, out);
+        } catch (IllegalArgumentException expected) {
+            return;
+        }
+        throw new AssertionError("Signed escape accepted");
+    }
+}

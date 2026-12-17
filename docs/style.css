@@ -49,3 +49,10 @@ section{padding:36px 0}form,dl{grid-template-columns:1fr;gap:10px}dd{margin-bott
 .term>button{position:static;float:right;margin:10px 10px 0}pre{font-size:13px;padding:12px;clear:both}
 .bar{gap:9px;font-size:13px;padding:9px}td,th{padding:8px 4px;font-size:12px}td:first-child{font-size:11px}
 }
+
+#pr-1721 h3{margin:32px 0 10px;font-size:21px;color:var(--ink)}
+#pr-1721 pre{padding:18px;color:#ddd9d1;font-size:14px;tab-size:4}
+#pr-1721 pre span{background:#173428;color:var(--green);white-space:pre-wrap}
+.path1721{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;padding:18px 8px;border-block:1px solid var(--line);color:var(--muted)}
+.path1721 strong{color:var(--green);font:600 16px monospace}
+@media(max-width:680px){#pr-1721 pre{font-size:12px;padding:12px}.path1721{font-size:14px;gap:7px}}
