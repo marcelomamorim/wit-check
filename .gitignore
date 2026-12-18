@@ -9,3 +9,5 @@ wit-check-out/
 
 .wit-tools/
 wit-check-out-demo.*/
+target/
+wit-check-budget.log

@@ -151,7 +151,7 @@ class ComparisonTest(unittest.TestCase):
                 "--fail-on-gap",
             ]
             rc = main(
-                options + ["--responses", str(ROOT / "examples/replay"), "--pit", "2"]
+                options + ["--responses", str(ROOT / "examples/replay"), "--pit", "12"]
             )
             report = json.loads((out / "wit-check-report.json").read_text())
             self.assertEqual(rc, 0)

@@ -16,7 +16,7 @@ inputs:
     required: false
     default: "standalone"
   provider:
-    description: "LLM provider: dry-run, openai, anthropic, or gemini."
+    description: "Diagnostic mode. Use the verify action for generation."
     required: false
     default: "dry-run"
   model:
@@ -62,7 +62,6 @@ runs:
     - name: Run WITCheck
       shell: bash
       env:
-        LLM_API_KEY: ${{ inputs.api-key }}
         WIT_BASE_REF: ${{ inputs.base-ref }}
         WIT_STRATEGY: ${{ inputs.strategy }}
         WIT_FRAMEWORK: ${{ inputs.framework }}

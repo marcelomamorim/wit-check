@@ -33,25 +33,7 @@ Copie [o workflow de exemplo](examples/wit-check.yml) para `.github/workflows/wi
 
 O workflow reage a push e pull request que alterem arquivos Java. Usa o último commit anterior ao push ou o ancestral comum entre base e ponta do PR. Para branches novas usa o pai do primeiro HEAD recebido. Um commit sem pai exige uma base explícita existente. O título do PR ou assunto do commit entra como descrição da mudança. Use `intent` para informar o contrato esperado.
 
-Por padrão, `dry-run` executa a análise e a suíte, gera os prompts e registra `PROMPT_ONLY`. Não faz chamada paga nem conta um teste simulado como aprovado. Para habilitar geração, crie o segredo `LLM_API_KEY`, defina a variável `WIT_MODEL` e ajuste o bloco da ação em um workflow confiável, por exemplo:
-
-```yaml
-with:
-  provider: openai
-  model: ${{ vars.WIT_MODEL }}
-  api-key: ${{ secrets.LLM_API_KEY }}
-  strategy: hybrid
-  max-methods: '5'
-  pit: '2'
-  timeout: '120'
-  fail-on-gap: 'true'
-  fail-on-survivor: 'false'
-  strict: 'true'
-```
-
-Os provedores disponíveis são `openai`, `anthropic` e `gemini`. O serviço recebe o código dos métodos, a intenção descrita, informações sobre cobertura e as anotações selecionadas. Revise as regras de privacidade do projeto. O limite de métodos restringe pedidos por execução, sem garantir um custo em dinheiro. Push e PR podem gerar duas execuções do mesmo commit.
-
-A ação separa a geração da execução. O orquestrador exporta somente fontes Java do Git, roda uma análise sem rede, envia os prompts ao provedor no host e repete a análise com respostas gravadas, também sem rede. Os contêineres usam sistema de arquivos raiz de leitura, usuário do runner, volumes temporários, sem chave, sem banco Git e sem socket do Docker. Para PRs de forks a ação força apenas análise. Não use `pull_request_target` para executar código do PR com segredos. Prefira runners descartáveis. Código não confiável pode manipular o próprio processo de teste. A instrumentação não é um mecanismo de atestação.
+A ação de diagnóstico roda a suíte e prepara os prompts. O PIT pode ser ativado sem um provedor de IA. Para usar a CLI Java, o plugin Maven ou habilitar geração na CI, consulte o [guia de configuração](docs/configuracao.md).
 
 ## Como funciona
 
@@ -61,7 +43,7 @@ A ação separa a geração da execução. O orquestrador exporta somente fontes
 4. **Cobertura existente.** A suíte JUnit de cada revisão roda sem sondas e com sondas. Registramos os pontos atingidos e o destino observado de cada desvio no mesmo thread. Cobertura da suíte é agregada. Falhas de instrumentação geram medição desconhecida. O relatório aponta as linhas, os IDs e as arestas sem evidência. `NO_TESTS` significa que a descoberta configurada não encontrou testes.
 5. **Prompts.** A estratégia `baseline` deixa as anotações vazias. `wit` usa o mesmo pedido com as anotações. `hybrid` também pede que o modelo satisfaça guardas iniciais para atingir validações internas. As três recebem código antes/depois, intenção e medições. A adaptação da pesquisa WIT-LLM permite abstenção e pede um teste Java autônomo com uma asserção explícita se a exceção faltar. É uma adaptação do princípio de geração orientada à mudança de [Liu et al., FSE 2026](https://boehme-lab.github.io/papers/FSE26-llmtesting.pdf).
 6. **Teste diferencial.** O mesmo arquivo compila e roda separadamente nas duas versões. Repetimos com sondas para conferir se o alvo foi alcançado. Aprovação anterior e falha de asserção na nova versão geram `POSSIBLE_REGRESSION`. O sentido inverso gera `BEHAVIOR_CHANGE`. A intenção do PR decide se a diferença é desejada. Não incorporamos automaticamente o teste ao projeto.
-7. **Mutação.** Para um teste aprovado no código novo com evidência de alcance, Gregor gera até `pit` classes distintas por SHA-256 para a sobrecarga exata. Os operadores são `NEGATE_CONDITIONALS`, `CONDITIONALS_BOUNDARY` e `VOID_METHOD_CALLS`. O painel abrange o método e pode incluir código normal. Cada execução usa a classe mutada primeiro no classpath, com verificação de origem pelo log de carregamento da JVM. Falha explícita de asserção no teste conta como `KILLED`, aprovação como `SURVIVED`. Tempo excedido, classe não carregada e outros erros ficam inconclusivos. O placar divide mortos por mortos mais sobreviventes. Um mutante sobrevivente pode ser equivalente ao original.
+7. **Mutação.** O motor Gregor do PIT gera candidatos para a sobrecarga selecionada. Um operador adicional avalia trocas de tipo em lançamentos elegíveis. O WITCheck executa o mesmo painel com a suíte existente e com o teste adicional, registrando falhas de asserção, exceções inesperadas, falta de alcance e resultados inconclusivos. Um mutante sobrevivente pode ser equivalente ao original.
 
 O CFG mede pontos e ramos, sem enumerar todos os caminhos executáveis. Uma chamada de validação pode retornar normalmente. Uma entrada de tratador pode corresponder a um bloco de limpeza. Exceções implícitas, a origem dinâmica e o tipo exato exigem evidência adicional. Um teste que passa pode ter um oráculo incompleto.
 
@@ -91,6 +73,6 @@ Para reaproveitar análises, informe `--wit-base` e `--wit-head` com os dois JSO
 
 ## Escopo inicial
 
-Suporte a um módulo por vez, com fontes em `src/main/java` e testes JUnit em `src/test/java`. Configure `source-root`, `test-root` e `release` na ação. A imagem usa JDK 17. A CLI aceita dependências previamente compiladas via `--classpath`. A ação ainda não resolve Maven, Gradle, recursos de teste, módulos múltiplos ou processadores de anotações. A geração exige a classe autônoma `WitRegression`. A suíte do projeto continua a usar JUnit. A análise padrão do WIT é não modular.
+Suporte a um módulo por vez, com fontes em `src/main/java` e testes JUnit em `src/test/java`. Configure `source-root`, `test-root` e `release` na ação. A imagem usa JDK 17. A CLI aceita dependências previamente compiladas via `--classpath`. A ação ainda não resolve Maven, Gradle, recursos de teste, módulos múltiplos ou processadores de anotações. O modo autônomo continua disponível. A CLI Java detecta JUnit 4, JUnit 5 e TestNG em módulos com uma configuração inequívoca. A análise padrão do WIT é não modular.
 
 O comando antigo `python -m wit_check --files examples/LinkPermissionDemo.java` continua disponível como inspeção heurística. O comando diferencial para validar uma mudança é `python -m wit_check compare`.

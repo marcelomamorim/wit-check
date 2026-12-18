@@ -5,7 +5,7 @@ inputs:
     description: Override the comparison base
     default: ''
   provider:
-    description: dry-run, openai, anthropic or gemini
+    description: Diagnostic mode. Use the verify action for generation.
     default: dry-run
   api-key:
     description: Provider key used only by the trusted orchestration step
@@ -69,5 +69,4 @@ runs:
         WC_STRICT: ${{ inputs.strict }}
         WC_FAIL_ON_GAP: ${{ inputs.fail-on-gap }}
         WC_FAIL_ON_SURVIVOR: ${{ inputs.fail-on-survivor }}
-        LLM_API_KEY: ${{ inputs.api-key }}
       run: python3 -I "$GITHUB_ACTION_PATH/../scripts/ci.py"

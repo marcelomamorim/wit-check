@@ -93,6 +93,8 @@ def main(argv: list[str] | None = None) -> int:
         from .compare import main as compare
         return compare(argv[1:])
     args = build_parser().parse_args(argv)
+    if args.provider != "dry-run":
+        raise ValueError("Use the Java CLI with explicit generation limits")
     repo_root = args.repo.resolve()
     wit_entries = load_wit_json(args.wit_json) if args.wit_json else None
 
