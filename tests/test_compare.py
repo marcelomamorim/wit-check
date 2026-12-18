@@ -37,7 +37,7 @@ class ComparisonTest(unittest.TestCase):
                     }
                 )
             )
-            entries = annotations(None, None, None, f, 5)
+            entries = annotations(None, None, None, f)
             m = {
                 "signature": "a.X.f(int,int)",
                 "wit": entries["a.X.f(int,int)"],

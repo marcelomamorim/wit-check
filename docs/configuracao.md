@@ -84,3 +84,9 @@ Use o plugin no `pom.xml` para rodar com `mvn verify`. Instale os artefatos com 
 No GitHub Actions, use `marcelomamorim/wit-check/verify@SHA` após checkout com `fetch-depth: 0`, Maven, JDK e Docker. A ação lê `.witcheck.yml` da base do PR. Para habilitar geração em PRs do mesmo repositório, combine a política da base com `enable-generation: 'true'` no workflow confiável e injete a chave por variável de ambiente. Use a CLI nos demais serviços de CI e preserve a pasta de saída como artefato.
 
 O modo complementar usa `python3 scripts/draft.py RELATORIO --repo dono/repo --pr NUMERO`. Revise os arquivos listados. Com `--publish` em um job confiável com GitHub CLI autenticada, o comando abre um PR em rascunho contendo apenas os novos arquivos Java aprovados no nível escolhido. O comando confere a revisão atual do PR, o repositório de origem e os caminhos antes de publicar.
+
+## Módulos com dependências e recursos de teste
+
+Liste em `dependency_jars` os caminhos absolutos de JARs de confiança. O executor copia somente esses arquivos para o classpath da análise e da suíte. Em `test_resources`, liste as pastas de recursos relativas ao repositório. O WITCheck exporta os arquivos rastreados no commit e os inclui no classpath da suíte.
+
+Módulos com expressões complexas podem esgotar a memória do WIT durante a análise simbólica. A seção `wit` aceita `inline_limit`, `max_paths`, `path_length`, `stack_mb` e `timeout`. Os limites de caminhos e de expansão restringem o que o WIT explora. Use a mesma configuração ao comparar revisões. O WITCheck registra os parâmetros no JSON e guarda o resultado original e os logs em `diagnostic/wit/`. Uma análise que falha não gera um relatório de sucesso.

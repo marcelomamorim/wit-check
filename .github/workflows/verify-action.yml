@@ -1,7 +1,7 @@
 name: WITCheck action on Apache Commons Numbers
 on:
   push:
-    branches: [main, 'codex/witcheck-java']
+    branches: [main, 'codex/witcheck-*']
     paths:
       - 'verify/**'
       - 'scripts/**'
@@ -58,4 +58,75 @@ jobs:
         if: always()
         with:
           name: commons-numbers-witcheck
+          path: commons-numbers/wit-check-out
+  commons-numbers-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CORE_REVISION: ac4c80086767adc4e333461b5fa37a4da085f6ea
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch Core and resolve its test dependencies
+        run: |
+          git init --quiet commons-numbers
+          git -C commons-numbers fetch --no-tags --depth=1 https://github.com/apache/commons-numbers.git "$CORE_REVISION"
+          git -C commons-numbers checkout --quiet --detach FETCH_HEAD
+          mvn -B --file commons-numbers/commons-numbers-core/pom.xml             org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies             -DincludeScope=test -DincludeGroupIds=org.apache.commons             -DoutputDirectory="$RUNNER_TEMP/core-deps"
+          cat > "$RUNNER_TEMP/witcheck-core.yml" <<'YAML'
+          scope: target
+          source: commons-numbers-core/src/main/java
+          tests: commons-numbers-core/src/test/java
+          test_resources:
+            - commons-numbers-core/src/test/resources
+          targets:
+            - org.apache.commons.numbers.core.ArithmeticUtils
+          wit:
+            inline_limit: 6
+            max_paths: 40
+            path_length: 30
+            stack_mb: 4
+            timeout: 600
+          dependency_jars:
+          YAML
+          for jar in "$RUNNER_TEMP"/core-deps/*.jar; do
+            test -f "$jar"
+            printf '  - %s\n' "$jar" >> "$RUNNER_TEMP/witcheck-core.yml"
+          done
+      - uses: ./verify
+        with:
+          repository: commons-numbers
+          base-ref: ${{ env.CORE_REVISION }}
+          head-ref: ${{ env.CORE_REVISION }}
+          config: ${{ runner.temp }}/witcheck-core.yml
+      - name: Check the completed WIT run and the instrumented Core suite
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          out = Path("commons-numbers/wit-check-out")
+          report = json.loads((out / "wit-check-report.json").read_text())
+          raw = json.loads((out / "diagnostic/wit/head/wit.json").read_text())
+          assert raw["classes"], "WIT output must contain preconditions"
+          assert report["suites"] == ["NOT_APPLICABLE", "PASS"], report["suites"]
+          assert report["suite_counts"][0] > 100, report["suite_counts"]
+          row = next(x for x in report["changes"] if x["key"].endswith("ArithmeticUtils#pow(II)I"))
+          assert row["after"]["measurement"] == "PASS", row["after"]["measurement"]
+          assert any(
+              "ArithmeticException" in x["exception"] and "e < 0" in x["pathCojunction"]
+              and x.get("maybe") is False
+              for x in row["after"]["wit"]
+          ), row["after"]["wit"]
+          print("WIT mapped the negative exponent to ArithmeticException.")
+          print(f"Core tests discovered: {report['suite_counts'][0]}")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: commons-numbers-core-witcheck
           path: commons-numbers/wit-check-out

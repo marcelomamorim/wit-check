@@ -50,6 +50,16 @@ public final class WitCheck {
             "--max-methods",
             "" + c.positive("max_methods", 20),
             "--intent=" + c.get("intent", "")));
+    for (String option : List.of("inline_limit", "max_paths", "path_length", "stack_mb", "timeout")) {
+      String key = "wit." + option;
+      if (c.values().containsKey(key)) options.add("--wit-" + option.replace('_', '-') + "=" + c.positive(key, 0));
+    }
+    for (String resources : c.list("test_resources")) options.add("--test-resources=" + resources);
+    for (String jar : c.list("dependency_jars")) {
+      Path dependency = Path.of(jar);
+      if (!dependency.isAbsolute()) throw new IllegalArgumentException("Use an absolute path for dependency_jars");
+      options.add("--dependency-jar=" + dependency);
+    }
     for (String target : c.list("targets")) options.add("--target=" + target);
     if (pit) {
       options.add("--pit=" + c.positive("mutation.max_mutants", 8));

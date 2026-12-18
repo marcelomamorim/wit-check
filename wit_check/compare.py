@@ -40,22 +40,29 @@ def run(*cmd, cwd=None, timeout=120, check=True, env=None):
                 raise RuntimeError(f"{cmd[0]} timed out")
             return -1, "TIMEOUT"
         if check and p.returncode:
-            raise RuntimeError(f"{cmd[0]} failed: {output[-1800:]}")
+            detail = (
+                output
+                if len(output) <= 5000
+                else output[:2400] + "\n[...]\n" + output[-2400:]
+            )
+            raise RuntimeError(f"{cmd[0]} failed (exit {p.returncode}): {detail}")
         return p.returncode, output
 
 
-def snapshot(repo, ref, dest, roots):
+def snapshot(repo, ref, dest, roots, resource_roots=()):
     def git(*args):
         return run("git", "-C", repo, *args)[1]
 
     sha = git("rev-parse", "--verify", "--end-of-options", ref + "^{commit}").strip()
     dest.mkdir()
     blobs = []
-    for item in git("ls-tree", "-rz", sha, "--", *roots).split("\0"):
+    for item in git("ls-tree", "-rz", sha, "--", *roots, *resource_roots).split("\0"):
         if not item:
             continue
         meta, name = item.split("\t", 1)
-        if not name.endswith(".java"):
+        if not name.endswith(".java") and not any(
+            name.startswith(root.rstrip("/") + "/") for root in resource_roots
+        ):
             continue
         if not meta.startswith("100") or not (dest / name).resolve().is_relative_to(
             dest
@@ -94,7 +101,7 @@ def dump(file, obj):
     )
 
 
-def annotations(src, root, tools, imported, timeout):
+def annotations(src, root, args, imported):
     if imported:
         path = imported
     else:
@@ -105,26 +112,52 @@ def annotations(src, root, tools, imported, timeout):
         impl = root / "implementation"
         impl.mkdir()
         for name in ("wit.jar", "z3_all_models.py"):
-            shutil.copyfile(tools / "implementation" / name, impl / name)
+            shutil.copyfile(args.tools / "implementation" / name, impl / name)
         run(sys.executable, "-c", "import z3, sympy", cwd=impl)
 
         # WIT checkpoints classes. Never treat a partial or failed run as an empty result.
-        for _ in range(100):
-            run(
-                "java",
-                "-Xmx2g",
-                "-jar",
-                impl / "wit.jar",
-                "--total-classes=1000",
-                "--py-path=" + sys.executable,
-                src,
-                cwd=impl,
-                timeout=timeout,
-                env={"WIT_OUTPUT_PATH": str(out)},
-            )
+        engine = ["java", "-Xmx2g"]
+        if args.wit_stack_mb:
+            engine.append(f"-Xss{args.wit_stack_mb}m")
+        engine.extend(["-jar", impl / "wit.jar", "--total-classes=1000"])
+        for setting in ("inline_limit", "max_paths", "path_length"):
+            value = getattr(args, "wit_" + setting)
+            if value is not None:
+                engine.append("--" + setting.replace("_", "-") + "=" + str(value))
+        trace_dir = args.output_dir / "wit" / root.name
+        trace_dir.mkdir(parents=True, exist_ok=True)
+        for n in range(1, 101):
+            log = trace_dir / f"attempt-{n:03}.log"
+            try:
+                code, output = run(
+                    *engine,
+                    "--py-path=" + sys.executable,
+                    src,
+                    cwd=impl,
+                    timeout=args.wit_timeout,
+                    env={"WIT_OUTPUT_PATH": str(out)},
+                    check=False,
+                )
+            except OSError as exc:
+                log.write_text(str(exc), encoding="utf8")
+                raise
+            log.write_text(output, encoding="utf8")
+            if code:
+                error = next(
+                    (
+                        line
+                        for line in output.splitlines()
+                        if line.startswith("Exception in thread")
+                    ),
+                    None,
+                )
+                raise RuntimeError(
+                    f"WIT failed (exit {code}): {error or output[:600].strip()}. See {log}"
+                )
             if (path.parent / "fatal_error.wit").exists():
                 raise RuntimeError("WIT aborted")
             if path.is_file():
+                shutil.copyfile(path, trace_dir / "wit.json")
                 break
         else:
             raise RuntimeError("No final wit.json")
@@ -162,13 +195,15 @@ def build(args, root, ref, imported, helper):
         sha = (args.snapshots / (root.name + ".sha")).read_text().strip()
         shutil.copytree(args.snapshots / root.name, project)
     else:
-        sha = snapshot(args.repo, ref, project, [args.src, args.tests])
+        sha = snapshot(
+            args.repo, ref, project, [args.src, args.tests], args.test_resources
+        )
     src = project / args.src
     classes = root / "classes"
     classes.mkdir()
     methods = {}
     if src.exists():
-        ann = annotations(src, root, args.tools, imported, args.wit_timeout)
+        ann = annotations(src, root, args, imported)
         lines = run(
             "java",
             f"-Drelease={args.release}",
@@ -272,16 +307,18 @@ def suite(args, b, helper):
         return "NO_TESTS", set(), set()
     out = b["root"] / "tests"
     out.mkdir()
+    resources = [b["root"] / "project" / root for root in args.test_resources]
     cp = classpath(b["classes"], helper, args.classpath)
     run("javac", "-proc:none", "--release", args.release, "-cp", cp, "-d", out, *tests)
     b["test_dir"] = out
+    b["test_resources"] = classpath(*resources)
     b["checks"] = checks(out, helper)
     for prefix in ("", b["probed"]):
         rc, log = run(
             "java",
             "-ea",
             "-cp",
-            classpath(prefix, out, cp),
+            classpath(prefix, out, b["test_resources"], cp),
             "SuiteRunner",
             out,
             b["framework"],
@@ -518,7 +555,14 @@ def trial(args, b, helper, work, item, generated):
         "-ea",
         "-Xlog:class+load=info:file=classes.log",
         "-cp",
-        classpath(mutant, out, b["classes"], helper, args.classpath),
+        classpath(
+            mutant,
+            out,
+            b.get("test_resources") if generated is None else None,
+            b["classes"],
+            helper,
+            args.classpath,
+        ),
         *runner,
         cwd=check,
         check=False,
@@ -862,6 +906,16 @@ def compare(args, work):
         "strategy": args.strategy,
         "provider": args.provider,
         "pit_limit": args.pit,
+        "wit_options": {
+            key: getattr(args, "wit_" + key)
+            for key in (
+                "inline_limit",
+                "max_paths",
+                "path_length",
+                "stack_mb",
+                "timeout",
+            )
+        },
         "changes": [],
         "suites": [],
     }
@@ -984,9 +1038,14 @@ def main(argv):
     p.add_argument("--wit-base", type=Path)
     p.add_argument("--wit-head", type=Path)
     p.add_argument("--classpath", default="")
+    p.add_argument("--test-resources", action="append", default=[])
     p.add_argument("--release", default="17")
     p.add_argument("--timeout", type=int, default=120)
     p.add_argument("--wit-timeout", type=int, default=600)
+    p.add_argument("--wit-inline-limit", type=int)
+    p.add_argument("--wit-max-paths", type=int)
+    p.add_argument("--wit-path-length", type=int)
+    p.add_argument("--wit-stack-mb", type=int)
     p.add_argument(
         "--strategy", choices=["wit", "baseline", "hybrid"], default="hybrid"
     )
@@ -1022,13 +1081,23 @@ def main(argv):
     p.add_argument("--github-summary", action="store_true")
     p.add_argument("--output-dir", type=Path, default=Path("wit-check-out"))
     args = p.parse_args(argv)
-    for root in (args.src, args.tests):
+    for root in (args.src, args.tests, *args.test_resources):
         if (
             not re.fullmatch(r"[\w./-]+", root)
             or Path(root).is_absolute()
             or ".." in Path(root).parts
         ):
             p.error("Use relative Java source roots")
+    if any(
+        number is not None and number < 1
+        for number in (
+            args.wit_inline_limit,
+            args.wit_max_paths,
+            args.wit_path_length,
+            args.wit_stack_mb,
+        )
+    ):
+        p.error("WIT analysis limits must be positive")
     if bool(args.wit_base) != bool(args.wit_head):
         p.error("Supply both WIT files or neither")
     if args.provider != "dry-run" and not args.responses:

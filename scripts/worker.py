@@ -6,6 +6,7 @@ import sys
 import subprocess
 import tempfile
 import re
+import shutil
 from pathlib import Path
 
 home = Path(__file__).resolve().parents[1]
@@ -15,7 +16,18 @@ from wit_check.compare import snapshot
 
 def main(runtime, repo, base, head, out, responses, *args):
     roots = [args[1], args[3]]
-    for s in roots:
+    resource_roots = [
+        a.split("=", 1)[1] for a in args if a.startswith("--test-resources=")
+    ]
+    jars = [
+        Path(a.split("=", 1)[1]).resolve(strict=True)
+        for a in args
+        if a.startswith("--dependency-jar=")
+    ]
+    if any(not path.is_file() or path.suffix != ".jar" for path in jars):
+        raise ValueError("Dependencies must be JAR files")
+    args = [a for a in args if not a.startswith("--dependency-jar=")]
+    for s in [*roots, *resource_roots]:
         if (
             not re.fullmatch(r"[\w./-]+", s)
             or Path(s).is_absolute()
@@ -26,13 +38,29 @@ def main(runtime, repo, base, head, out, responses, *args):
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d).resolve()
         for name, ref in [("base", base), ("head", head)]:
-            sha = snapshot(Path(repo), ref, tmp / name, roots)
+            sha = snapshot(Path(repo), ref, tmp / name, roots, resource_roots)
             (tmp / (name + ".sha")).write_text(sha)
         if "--intent=" in args:
             msg = subprocess.check_output(
                 ["git", "-C", repo, "show", "-s", "--format=%s", sha], text=True
             ).strip()
             args[args.index("--intent=")] = "--intent=" + msg[:1500]
+        if jars:
+            dependency_dir = tmp / "dependency-jars"
+            dependency_dir.mkdir()
+            copied = []
+            for index, path in enumerate(jars):
+                name = f"{index}.jar"
+                shutil.copyfile(path, dependency_dir / name)
+                copied.append(
+                    (
+                        Path("/input/dependency-jars")
+                        if runtime == "docker"
+                        else dependency_dir
+                    )
+                    / name
+                )
+            args.extend(["--classpath", os.pathsep.join(map(str, copied))])
         if runtime == "docker":
             image = (
                 subprocess.check_output(["docker", "build", "-q", str(home)], text=True)
