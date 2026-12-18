@@ -1,6 +1,18 @@
 name: WITCheck policy
 description: Run WITCheck from trusted action code and base policy
 inputs:
+  repository:
+    description: Path to the checkout under test
+    default: .
+  base-ref:
+    description: Override the base revision
+    default: ''
+  head-ref:
+    description: Override the head revision
+    default: ''
+  config:
+    description: Optional trusted policy outside the checkout under test
+    default: ''
   enable-generation:
     description: Also require generation.enabled in base policy
     default: 'false'
@@ -11,6 +23,10 @@ runs:
       working-directory: ${{ github.action_path }}/..
       run: mvn -B -pl core package
     - shell: bash
+      working-directory: ${{ inputs.repository }}
       env:
+        WC_CONFIG: ${{ inputs.config }}
+        WC_BASE: ${{ inputs.base-ref }}
+        WC_HEAD: ${{ inputs.head-ref }}
         WC_ENABLE: ${{ inputs.enable-generation }}
       run: python3 -I "$GITHUB_ACTION_PATH/../scripts/verified_ci.py"

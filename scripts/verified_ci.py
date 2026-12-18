@@ -42,7 +42,10 @@ def main():
                 capture_output=True,
                 check=False,
             )
-            if result.returncode == 0:
+            policy = os.getenv("WC_CONFIG")
+            if policy:
+                args.extend(["--config", str(Path(policy).resolve(strict=True))])
+            elif result.returncode == 0:
                 path = Path(d) / "policy.yml"
                 path.write_bytes(result.stdout)
                 args.extend(["--config", str(path)])

@@ -20,7 +20,9 @@ def inputs():
     base = os.environ.get("WC_BASE") or (
         pr["base"]["sha"] if pr else event.get("before")
     )
-    head = pr["head"]["sha"] if pr else os.environ["GITHUB_SHA"]
+    head = os.environ.get("WC_HEAD") or (
+        pr["head"]["sha"] if pr else os.environ["GITHUB_SHA"]
+    )
     if not base or base == "0" * 40:
         base = head + "^"
     if pr:

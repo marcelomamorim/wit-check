@@ -1,0 +1,61 @@
+name: WITCheck action on Apache Commons Numbers
+on:
+  push:
+    branches: [main, 'codex/witcheck-java']
+    paths:
+      - 'verify/**'
+      - 'scripts/**'
+      - 'core/**'
+      - 'wit_check/**'
+      - '.github/workflows/verify-action.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  commons-numbers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch the pinned comparison
+        env:
+          HEAD_REVISION: f5023f3201125a88e52902cd61a117ad2a76ac3b
+        run: |
+          git init --quiet commons-numbers
+          git -C commons-numbers fetch --no-tags --depth=2 https://github.com/apache/commons-numbers.git "$HEAD_REVISION"
+          git -C commons-numbers checkout --quiet --detach FETCH_HEAD
+          cat > "$RUNNER_TEMP/witcheck.yml" <<'YAML'
+          source: commons-numbers-primes/src/main/java
+          tests: commons-numbers-primes/src/test/java
+          mutation:
+            enabled: true
+            max_mutants: 2
+          YAML
+      - uses: ./verify
+        with:
+          repository: commons-numbers
+          base-ref: fab24443938b17b71eedc19fd3aa0267e98f7dcf
+          head-ref: f5023f3201125a88e52902cd61a117ad2a76ac3b
+          config: ${{ runner.temp }}/witcheck.yml
+      - name: Verify the report
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path('commons-numbers/wit-check-out/wit-check-report.json').read_text())
+          assert report['suites'] == ['PASS', 'PASS'], report['suites']
+          assert any('Primes#nextPrime(' in row['key'] for row in report['changes'])
+          assert any(row.get('mutants') for row in report['changes'])
+          print('Verified both suites, the exact target, and the mutation results.')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: commons-numbers-witcheck
+          path: commons-numbers/wit-check-out
