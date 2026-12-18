@@ -13,7 +13,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from .llm_client import generate_test_response
+from . import evidence
 from .validator import extract_java_code
 
 
@@ -233,36 +233,72 @@ def hits(text):
     return set(re.findall(r"^WITCHECK-HIT (.+)$", text, re.MULTILINE))
 
 
+def detect(tests, owner=None):
+    kinds = set()
+    for file in tests:
+        text = file.read_text(errors="replace")
+        for sig, fw in [
+            ("org.junit.jupiter.", "junit5"),
+            ("org.junit.Test", "junit4"),
+            ("org.junit.Assert", "junit4"),
+            ("org.testng.", "testng"),
+        ]:
+            if sig in text:
+                kinds.add(fw)
+    return next(iter(kinds)) if len(kinds) == 1 else "mixed" if kinds else "standalone"
+
+
+def checks(path, helper):
+    mapping = {}
+    for line in run("java", "-cp", helper, "Oracles", path)[1].splitlines():
+        if line.count("\t") == 3:
+            cls, test, key, kind = line.split("\t")
+            mapping.setdefault(key, []).append([cls, test, kind])
+    return mapping
+
+
 def suite(args, b, helper):
     tests = sorted((b["root"] / "project" / args.tests).rglob("*.java"))
+    b["framework"] = detect(tests)
+    for m in b["methods"].values():
+        owner = m["owner"].split("$")[0].split(".")[-1]
+        near = [
+            t
+            for t in tests
+            if t.stem in (owner + "Test", "Test" + owner, owner + "Tests")
+        ]
+        m["framework"] = detect(near) if near else b["framework"]
     if not tests:
         return "NO_TESTS", set(), set()
     out = b["root"] / "tests"
     out.mkdir()
-    cp = classpath(b["classes"], args.tools / "junit.jar", args.classpath)
+    cp = classpath(b["classes"], helper, args.classpath)
     run("javac", "-proc:none", "--release", args.release, "-cp", cp, "-d", out, *tests)
+    b["test_dir"] = out
+    b["checks"] = checks(out, helper)
     for prefix in ("", b["probed"]):
         rc, log = run(
             "java",
             "-ea",
             "-cp",
-            classpath(prefix, out, cp, helper),
-            "org.junit.platform.console.ConsoleLauncher",
-            "execute",
-            "--scan-class-path=" + str(out),
-            "--include-classname=.*",
-            "--fail-if-no-tests",
-            "--disable-ansi-colors",
-            "--details=summary",
+            classpath(prefix, out, cp),
+            "SuiteRunner",
+            out,
+            b["framework"],
             timeout=args.timeout,
             cwd=b["root"],
             check=False,
         )
-        if rc:
-            if rc == 2 and "0 tests found" in log:
-                return "NO_TESTS", set(), set()
-            print(log[-1200:], file=sys.stderr)
+        if rc == 2 and "WITCHECK-COUNT 0" in log:
+            return "NO_TESTS", set(), set()
+        if rc or "WITCHECK-COUNT " not in log:
+            print(log[-900:], file=sys.stderr)
             return ("PROBE_ERROR" if prefix else "SUITE_ERROR"), set(), set()
+        count = int(re.search(r"WITCHECK-COUNT (\d+)", log)[1])
+        if prefix and b["test_count"] != count:
+            return "PROBE_ERROR", set(), set()
+        b["test_count"] = count
+    b["by_test"] = re.findall(r"^WITCHECK-TEST (.*?)\t(.+)$", log, re.M)
     return "PASS", hits(log), edges(log)
 
 
@@ -273,9 +309,7 @@ def measure(method, key, state, reached, taken):
     for n in nodes:
         if n["tags"]:
             n["existing"] = (
-                (key + "#" + str(n["id"]) in reached)
-                if state in ("PASS", "NO_TESTS")
-                else None
+                (key + "#" + str(n["id"]) in reached) if state == "PASS" else None
             )
     # Reverse closure over normal edges only. A reachable site may still be infeasible.
     targets = {n["id"] for n in sites(method)}
@@ -294,9 +328,9 @@ def measure(method, key, state, reached, taken):
             "src": n["id"],
             "dst": d,
             "line": n["line"],
-            "existing": (f"{key}#{n['id']}->{key}#{d}" in taken)
-            if state in ("PASS", "NO_TESTS")
-            else None,
+            "existing": (
+                (f"{key}#{n['id']}->{key}#{d}" in taken) if state == "PASS" else None
+            ),
         }
         for n in nodes
         if len(n["next"]) > 1
@@ -337,17 +371,17 @@ If no reliable oracle exists, respond ABSTAIN."""
     return msg + "\n" + json.dumps(data, ensure_ascii=False, indent=2)
 
 
-def execute(args, b, source, work, helper, key, mutant=None, probe=False):
+def execute(args, b, source, work, helper, key, record, probe=False):
     m = b["methods"].get(key)
     if not m:
         return {"status": "NOT_APPLICABLE"}
     work.mkdir(parents=True, exist_ok=True)
-    file = work / "WitRegression.java"
+    file = work / (record["class_name"] + ".java")
     file.write_text(source, encoding="utf8")
     owner = m["owner"]
     main = owner.rpartition(".")[0]
-    main = (main + "." if main else "") + "WitRegression"
-    cp = classpath(b["classes"], args.classpath)
+    main = (main + "." if main else "") + record["class_name"]
+    cp = classpath(b["classes"], helper, args.classpath)
     rc, log = run(
         "javac",
         "-proc:none",
@@ -367,28 +401,30 @@ def execute(args, b, source, work, helper, key, mutant=None, probe=False):
             "status": "TIMEOUT" if rc == -1 else "COMPILE_ERROR",
             "detail": log[-900:],
         }
-    prefix = b["probed"] if probe else mutant
-    trace = ["-Xlog:class+load=info:file=classes.log"] if mutant else []
+    prefix = b["probed"] if probe else None
+    runner = (
+        [main]
+        if record["framework"] == "standalone"
+        else ["SuiteRunner", work, record["framework"], main]
+    )
     rc, log = run(
         "java",
         "-ea",
-        *trace,
         "-cp",
-        classpath(prefix, cp, work, helper),
-        main,
+        classpath(prefix, cp, work),
+        *runner,
         cwd=work,
         timeout=args.timeout,
         check=False,
     )
     if rc == -1:
         return {"status": "TIMEOUT"}
-    if mutant:
-        loaded = work / "classes.log"
-        if not loaded.exists() or not any(
-            "] " + owner + " source: " in l and mutant.name in l
-            for l in loaded.read_text().splitlines()
-        ):
-            return {"status": "NOT_LOADED"}
+    if (
+        not rc
+        and record["framework"] != "standalone"
+        and "WITCHECK-COUNT 1\n" not in log
+    ):
+        return {"status": "DISCOVERY_ERROR"}
     status = "PASS"
     if rc:
         status = (
@@ -401,6 +437,8 @@ def execute(args, b, source, work, helper, key, mutant=None, probe=False):
             and ("at " + main + "." in log)
             else "ERROR"
         )
+    if rc and "WITCHECK-FAIL ASSERTION" in log:
+        status = "ASSERTION"
     result = {"status": status}
     if rc:
         result["detail"] = log[-900:]
@@ -416,46 +454,171 @@ def execute(args, b, source, work, helper, key, mutant=None, probe=False):
     return result
 
 
-def mutations(args, b, key, source, work, helper):
+def panel(args, b, key, work, helper):
     m = b["methods"][key]
-    out = work / "mutants"
+    guards = ",".join(str(e["src"]) for e in m["branches_to_sites"])
     rows = run(
         "java",
         "-cp",
-        classpath(helper, args.tools / "pit.jar"),
+        classpath(helper, b["classes"], args.classpath),
         "Mutate",
         b["classes"],
-        out,
+        work / "mutants",
         m["owner"],
         m["name"],
         m["descriptor"],
         args.pit,
+        args.mutation_scope,
+        guards,
+        *args.replace_type,
     )[1]
     results = []
     for row in rows.splitlines():
-        if row.count("\t") != 3:
+        if row.startswith("SKIP\t"):
+            m.setdefault("ineligible", []).append(row.split("\t", 1)[1])
+        if row.count("\t") != 5:
             continue
-        digest, line, op, description = row.split("\t")
-        result = execute(
-            args, b, source, work / digest, helper, key, mutant=out / digest
-        )
-        result.update(
+        digest, raw, line, op, desc, index = row.split("\t")
+        item = dict(
+            target=key,
             sha256=digest,
+            raw_sha256=raw,
             line=int(line),
             operator=op,
-            description=description,
-            verdict={"PASS": "SURVIVED", "ASSERTION": "KILLED"}.get(
-                result["status"], "INCONCLUSIVE"
+            description=desc,
+            index=int(index),
+            verdict="INCONCLUSIVE",
+            generated="NOT_EVALUATED",
+        )
+        results.append(item)
+        if m["measurement"] == "PASS":
+            item["existing"], item["existing_killers"] = trial(
+                args, b, helper, work, item, None
+            )
+        else:
+            item["existing"] = m["measurement"]
+    return results
+
+
+def trial(args, b, helper, work, item, generated):
+    digest = item["sha256"]
+    mutant = work / "mutants" / digest
+    check = work / digest / ("new" if generated else "old")
+    check.mkdir(parents=True, exist_ok=True)
+    target = b["methods"][item["target"]]
+    owner = target["owner"]
+    if generated:
+        out, fw, main = generated
+        runner = [main] if fw == "standalone" else ["SuiteRunner", out, fw, main]
+    else:
+        out = b["test_dir"]
+        runner = ["SuiteRunner", out, b["framework"]]
+    rc, log = run(
+        "java",
+        "-ea",
+        "-Xlog:class+load=info:file=classes.log",
+        "-cp",
+        classpath(mutant, out, b["classes"], helper, args.classpath),
+        *runner,
+        cwd=check,
+        check=False,
+        timeout=args.timeout,
+    )
+    if rc == -1:
+        return "TIMEOUT", {}
+    if re.search(
+        r"VerifyError|ClassFormatError|LinkageError|NoClassDefFoundError|IncompatibleClassChangeError|OutOfMemoryError|StackOverflowError|WITCHECK-FAIL INVALID",
+        log,
+    ):
+        return "INVALID", {}
+    marker = "mutation:" + item["raw_sha256"]
+    loaded = check / "classes.log"
+    if not loaded.exists() or not any(
+        "] " + owner + " source: " in l and digest in l
+        for l in loaded.read_text().splitlines()
+    ):
+        return "NOT_LOADED", {}
+    if marker not in hits(log):
+        return ("ERROR" if rc else "NO_COVERAGE"), {}
+    if runner[0] == "SuiteRunner":
+        if "WITCHECK-COUNT " not in log:
+            return "ERROR", {}
+        reached = set(re.findall(r"^WITCHECK-TEST (.*?)\t" + marker + "$", log, re.M))
+        killers = {
+            test: (
+                "KILLED_ASSERTION"
+                if cause == "ASSERTION"
+                else "KILLED_UNEXPECTED_EXCEPTION"
+            )
+            for cause, test in re.findall(
+                r"^WITCHECK-FAIL (ASSERTION|EXCEPTION)\t(.+)$", log, re.M
+            )
+            if test in reached
+        }
+        if killers:
+            return (
+                "KILLED_ASSERTION"
+                if "KILLED_ASSERTION" in killers.values()
+                else "KILLED_UNEXPECTED_EXCEPTION"
+            ), killers
+        if not generated and "WITCHECK-COUNT " + str(b["test_count"]) + "\n" not in log:
+            return "INCONCLUSIVE", {}
+    elif rc:
+        if (
+            'Exception in thread "main" java.lang.AssertionError' in log
+            and "at " + main + "." in log
+        ):
+            return "KILLED_ASSERTION", {main: "KILLED_ASSERTION"}
+        if (
+            'Exception in thread "main"' in log
+            and "at " + owner + "." + target["name"] + "(" in log
+            and "at " + main + "." in log
+        ):
+            return "KILLED_UNEXPECTED_EXCEPTION", {main: "KILLED_UNEXPECTED_EXCEPTION"}
+    return ("ERROR" if rc else "SURVIVED"), {}
+
+
+def complete_panel(args, b, helper, work, r):
+    m = r["after"]
+    main = m["owner"].rpartition(".")[0]
+    main = (main + "." if main else "") + r["class_name"]
+    for item in r.get("mutants", []):
+        status, killers = trial(
+            args, b, helper, work, item, (work / "after", r["framework"], main)
+        )
+        item.update(
+            status=status,
+            generated=status,
+            generated_killers=killers,
+            verdict=(
+                "KILLED"
+                if status.startswith("KILLED_")
+                else (
+                    "SURVIVED"
+                    if status in ("SURVIVED", "NO_COVERAGE")
+                    else "INCONCLUSIVE"
+                )
             ),
         )
-        results.append(result)
-    return results
 
 
 def evaluate(args, builds, key, helper, task, record):
     _before, after = builds
     new = record["after"]
     request = prompt(record, args.strategy, args.intent)
+    framework = args.framework if args.framework != "auto" else new["framework"]
+    if framework == "mixed":
+        return "AMBIGUOUS_FRAMEWORK"
+    record["framework"] = framework
+    record["class_name"] = (
+        "WitRegression" if framework == "standalone" else "Wit" + task.name + "Test"
+    )
+    if framework != "standalone":
+        request = (
+            f"Write one {framework} test in public class {record['class_name']}. Use one @Test method, an exact target call inside assertThrows or the framework equivalent, no main. No I/O. Isolate setup. Return Java only or ABSTAIN.\n"
+            + request[request.index("{") :]
+        )
+    request += "\nMeasured gaps / mutants: " + json.dumps(record.get("evidence", {}))
     folder = args.output_dir / "cases" / task.name
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "prompt.txt").write_text(request, encoding="utf8")
@@ -465,24 +628,22 @@ def evaluate(args, builds, key, helper, task, record):
         if not f.is_file():
             return "MISSING_RESPONSE"
         raw = f.read_text()
-    elif args.provider != "dry-run":
-        raw, record["model"] = generate_test_response(
-            request, None, args.provider, args.model
-        )
     else:
         return "PROMPT_ONLY"
     if raw.strip() == "ABSTAIN":
         return "ABSTAIN"
     _, code = extract_java_code(raw)
-    if not re.search(r"\bpublic\s+(?:final\s+)?class\s+WitRegression\b", code):
+    if not re.search(
+        r"\bpublic\s+(?:final\s+)?class\s+" + record["class_name"] + r"\b", code
+    ):
         return "INVALID"
-    (folder / "WitRegression.java").write_text(code, encoding="utf8")
+    (folder / (record["class_name"] + ".java")).write_text(code, encoding="utf8")
     for label, b in zip(("before", "after"), builds):
         if key not in b["methods"]:
             continue
-        normal = execute(args, b, code, task / label, helper, key)
+        normal = execute(args, b, code, task / label, helper, key, record)
         probed = execute(
-            args, b, code, task / (label + "-trace"), helper, key, probe=True
+            args, b, code, task / (label + "-trace"), helper, key, record, probe=True
         )
         record[label]["test"] = normal
         record[label]["traced_test"] = probed
@@ -505,7 +666,8 @@ def evaluate(args, builds, key, helper, task, record):
             return "POSSIBLE_REGRESSION"
         return "INVALID"
     if args.pit:
-        record["mutants"] = mutations(args, after, key, code, task, helper)
+        complete_panel(args, after, helper, task, record)
+    record["oracle_candidates"] = checks(task / "after", helper).get(key, [])
     if old and old["test"]["status"] == "ASSERTION":
         return "BEHAVIOR_CHANGE"
     if old and old["test"]["status"] != "PASS":
@@ -554,9 +716,14 @@ def report(args, data):
             and m["measurement"] in ("PASS", "NO_TESTS")
             else "—"
         )
-        valid = [x for x in r.get("mutants", []) if x["verdict"] != "INCONCLUSIVE"]
+        valid = [
+            x
+            for x in r.get("mutants", [])
+            if x["combined"].startswith("KILLED_")
+            or x["combined"] in ("SURVIVED", "NO_COVERAGE")
+        ]
         pit = (
-            f"{sum(x['verdict'] == 'KILLED' for x in valid)}/{len(valid)}"
+            f"{sum(x['combined'].startswith('KILLED_') for x in valid)}/{len(valid)}"
             if valid
             else "—"
         )
@@ -599,12 +766,14 @@ def report(args, data):
                 "- PIT: "
                 + (
                     ", ".join(
-                        f"L{x['line']} {x['operator'].split('.')[-1]} {x['verdict']}"
+                        f"L{x['line']} {x['operator'].split('.')[-1]} {x['existing']} + {x['generated']} = {x['combined']}"
                         for x in r["mutants"]
                     )
                     or "no eligible mutants"
                 )
             )
+    rows.extend(evidence.summary_rows(data))
+    evidence.render(data, args.output_dir / "index.html")
     text = "\n".join(rows) + "\n"
     (args.output_dir / "wit-check-pr-comment.md").write_text(text)
     print(text)
@@ -619,13 +788,32 @@ def compare(args, work):
     helper.mkdir()
     src = Path(__file__).with_name("java")
     cp = classpath(tools / "asm.jar", tools / "tree.jar")
-    sources = [src / "Inspect.java", src / "Probe.java"]
+    cp = classpath(
+        cp,
+        *[
+            tools / (name + ".jar")
+            for name in ["junit", "testng", "slf4j-api", "jcommander"]
+        ],
+    )
+    sources = [
+        src / "Inspect.java",
+        src / "Probe.java",
+        src / "SuiteRunner.java",
+        src / "Oracles.java",
+    ]
     if args.pit:
         cp = classpath(cp, tools / "pit.jar")
         sources.append(src / "Mutate.java")
     run("javac", "-proc:none", "--release", "17", "-cp", cp, "-d", helper, *sources)
     helper = classpath(helper, cp)
-    a = build(args, work / "base", args.base, args.wit_base, helper)
+    if args.scope != "diff":
+        args.base = args.head
+        args.wit_base = args.wit_head
+    a = (
+        build(args, work / "base", args.base, args.wit_base, helper)
+        if args.scope == "diff"
+        else {"methods": {}, "sha": None}
+    )
     b = build(args, work / "head", args.head, args.wit_head, helper)
     if not a["methods"] and not b["methods"]:
         raise ValueError("No Java methods in either snapshot. Check --src.")
@@ -648,12 +836,28 @@ def compare(args, work):
         for k in a["methods"].keys() | b["methods"].keys()
         if identity(a["methods"].get(k)) != identity(b["methods"].get(k))
     )
+    if args.scope == "target":
+        keys = [
+            k
+            for k in keys
+            if any(
+                k.startswith(t + ".")
+                or k.startswith(t + "#")
+                or k == t
+                or b["methods"][k]["file"] == t
+                for t in args.target
+            )
+        ]
+        if not keys:
+            raise ValueError("Target not found")
     if not args.intent and not args.snapshots:
         args.intent = run(
             "git", "-C", args.repo, "show", "-s", "--format=%s", b["sha"]
         )[1].strip()[:1500]
     data = {
-        "base": a["sha"],
+        "base": a["sha"] or b["sha"],
+        "scope": args.scope,
+        "schema": 2,
         "head": b["sha"],
         "strategy": args.strategy,
         "provider": args.provider,
@@ -662,14 +866,26 @@ def compare(args, work):
         "suites": [],
     }
     for version in (a, b):
+        if not version["sha"]:
+            data["suites"].append("NOT_APPLICABLE")
+            continue
         selected = set(keys) & version["methods"].keys()
         instrument(version, selected, helper)
         state, reached, taken = suite(args, version, helper)
         data["suites"].append(state)
+        data.setdefault("suite_counts", []).append(version.get("test_count", 0))
+        for k in selected:
+            version["methods"][k]["tests"] = {}
+        for test, hit in version.get("by_test", []):
+            k, _, i = hit.rpartition("#")
+            if k in selected:
+                version["methods"][k]["tests"].setdefault(test, []).append(int(i))
         for k in selected:
             m = version["methods"][k]
             m["measurement"] = measure(m, k, state, reached, taken)
-    failed = any(x not in ("PASS", "NO_TESTS") for x in data["suites"])
+    failed = any(
+        x not in ("PASS", "NO_TESTS", "NOT_APPLICABLE") for x in data["suites"]
+    )
     requests = 0
     for k in keys:
         old, new = a["methods"].get(k), b["methods"].get(k)
@@ -685,6 +901,12 @@ def compare(args, work):
         r["wit_added"] = sorted(conditions(new) - conditions(old))
         r["wit_removed"] = sorted(conditions(old) - conditions(new))
         data["changes"].append(r)
+        if args.pit and new and (sites(new) or args.mutation_scope == "method"):
+            r["mutants"] = panel(args, b, k, work / case, helper)
+        if new:
+            evidence.observe(
+                r, old, new, b.get("checks", {}).get(k, []), args.scope == "diff"
+            )
         if not new:
             status = "REMOVED"
         elif not new["cfg"] or (old and not old["cfg"]):
@@ -692,6 +914,8 @@ def compare(args, work):
             failed = True
         elif not any(m and (m["wit"] or sites(m)) for m in (old, new)):
             status = "NO_EXCEPTION_SITE"
+        elif args.responses and not (args.responses / (case + ".txt")).exists():
+            status = "NOT_SELECTED"
         elif requests >= args.max_methods:
             status = "LIMIT"
         else:
@@ -717,7 +941,10 @@ def compare(args, work):
             ):
                 failed = True
         if args.fail_on_survivor and any(
-            x["verdict"] != "KILLED" for x in r.get("mutants", [])
+            not any(
+                x[label].startswith("KILLED_") for label in ("existing", "generated")
+            )
+            for x in r.get("mutants", [])
         ):
             failed = True
     for r in data["changes"]:
@@ -739,6 +966,8 @@ def compare(args, work):
                     if valid
                     else None
                 )
+    for change in data["changes"]:
+        evidence.finalize(change)
     report(args, data)
     return int(failed)
 
@@ -775,6 +1004,17 @@ def main(argv):
         default=0,
         help="Maximum Gregor mutants per eligible method (0 disables)",
     )
+    p.add_argument("--scope", choices=["diff", "target", "project"], default="diff")
+    p.add_argument("--target", action="append", default=[])
+    p.add_argument(
+        "--framework",
+        choices=["auto", "junit4", "junit5", "testng", "standalone"],
+        default="standalone",
+    )
+    p.add_argument(
+        "--mutation-scope", choices=["exceptional", "method"], default="exceptional"
+    )
+    p.add_argument("--replace-type", action="append", default=[])
     p.add_argument("--max-methods", type=int, default=20)
     p.add_argument("--strict", action="store_true")
     p.add_argument("--fail-on-gap", action="store_true")
@@ -791,8 +1031,12 @@ def main(argv):
             p.error("Use relative Java source roots")
     if bool(args.wit_base) != bool(args.wit_head):
         p.error("Supply both WIT files or neither")
-    if args.pit and args.provider == "dry-run" and not args.responses:
-        p.error("PIT requires a real provider or --responses")
+    if args.provider != "dry-run" and not args.responses:
+        p.error("Use the budgeted Java CLI for generation")
+    if args.scope == "target" and not args.target:
+        p.error("--target required")
+    if any(not re.fullmatch(r"[\w.$]+=[\w.$]+", pair) for pair in args.replace_type):
+        p.error("Invalid exception type pair")
     if (
         args.pit < 0
         or min(args.max_methods, args.timeout, args.wit_timeout) < 1

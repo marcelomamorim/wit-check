@@ -1,0 +1,16 @@
+name: WITCheck policy
+description: Run WITCheck from trusted action code and base policy
+inputs:
+  enable-generation:
+    description: Also require generation.enabled in base policy
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: ${{ github.action_path }}/..
+      run: mvn -B -pl core package
+    - shell: bash
+      env:
+        WC_ENABLE: ${{ inputs.enable-generation }}
+      run: python3 -I "$GITHUB_ACTION_PATH/../scripts/verified_ci.py"

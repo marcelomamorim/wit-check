@@ -72,7 +72,13 @@ public class WitRegression {
 <details><summary>Como conferir a cobertura no relatório</summary>
 <p>No <a href="replay/bilheteria.json">JSON da simulação</a>, abra <code>changes[0].after.wit</code> e procure <code>quantidade &gt; 6</code>. O campo <code>throwingLine</code> aponta para a linha 9. Em <code>after.cfg</code>, o nó 14 contém <code>ATHROW</code>, a instrução de lançamento da máquina virtual Java. Os campos <code>existing: false</code> e <code>generated: true</code> indicam quem atingiu o ponto.</p>
 <p>Contamos os dois lançamentos distintos no método novo, primeiro com os testes existentes e depois incluindo o gerado. A medição não representa a cobertura de todos os caminhos do projeto. O resultado <code>BEHAVIOR_CHANGE</code> é esperado porque o limite mudou de propósito.</p></details>
-<h3>4. Reproduza no terminal</h3>
+<h3>4. Como o teste reage a regressões simuladas?</h3>
+<p>O motor Gregor do PIT altera condições em bytecode. Um operador separado altera o tipo de exceção em lançamentos explícitos elegíveis. Cada alteração foi avaliada isoladamente com a suíte existente e com o teste de sete ingressos.</p>
+<table><thead><tr><th>Mutante</th><th>Suíte existente</th><th>Teste de sete ingressos</th></tr></thead>
+<tbody><tr><td>Remove o limite de seis</td><td>Sobreviveu</td><td>Detectado por falha de asserção</td></tr>
+<tr><td>Troca o tipo da exceção para sete ingressos</td><td>Sem alcance</td><td>Detectado por exceção inesperada</td></tr></tbody></table>
+<p>A suíte detectou 8 de 10 mutantes. Com o teste adicional, detectou 10 de 10. O relatório distingue os mutantes sobreviventes dos que a suíte original não alcançou.</p>
+<h3>5. Reproduza no terminal</h3>
 <p>Na pasta do WITCheck, com Git e Docker, execute o comando abaixo. Ele cria duas revisões temporárias, roda o WIT e o JUnit e reaplica o teste gerado pelo Codex. Não requer chave de API.</p>
 <div class="term"><button data-copy="simular">Copiar</button><pre id="simular">bash examples/ingressos/run.sh</pre></div>
 <h3>Isso acontece em projetos reais?</h3>
@@ -84,9 +90,9 @@ public class WitRegression {
 <p>Salve o arquivo abaixo em <code>.github/workflows/wit-check.yml</code> no seu projeto Java. O fluxo compara a base e a ponta do pull request ou o estado anterior e o novo após um push.</p>
 <p>Comece com um módulo Java 17 que use <code>src/main/java</code> e <code>src/test/java</code>. A ação compila com <code>javac</code> e inclui JUnit. Dependências do Maven e do Gradle ainda precisam de integração.</p>
 <form id="options">
-<label>Provedor<select id="provider"><option value="dry-run">Sem IA (dry-run)</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="gemini">Gemini</option></select></label>
+
 <label>Estratégia<select id="strategy"><option value="hybrid">Híbrida</option><option value="wit">Com WIT</option><option value="baseline">Sem WIT</option></select></label>
-<label>Mutantes por método<select id="pit" disabled><option value="0">Desativado</option><option>1</option><option>2</option><option>5</option></select></label>
+<label>Mutantes por método<select id="pit"><option value="0">Desativado</option><option>1</option><option>2</option><option>5</option></select></label>
 <label class="check"><input type="checkbox" id="gap"> Bloquear se restarem pontos ou ramos sem cobertura</label>
 </form>
 <p id="mode" aria-live="polite"></p><p id="advice"></p>
@@ -102,7 +108,7 @@ public class WitRegression {
 <dt>WIT</dt><dd>Extrai pré-condições de exceção do código anterior e do novo. Compare <code>wit_added</code> e <code>wit_removed</code> para saber quais condições mudaram.</dd>
 <dt>ASM e JUnit</dt><dd>O ASM constrói o grafo de fluxo de controle do bytecode. As sondas registram lançamentos explícitos, entradas de tratadores, chamadas candidatas a validadores e ramos que podem levar a esses pontos. Um ponto alcançado não comprova o caminho completo.</dd>
 <dt>Teste diferencial</dt><dd>O mesmo teste roda nas duas versões. Se passar na base e falhar por asserção na nova versão, <code>POSSIBLE_REGRESSION</code> pede revisão do contrato. Uma mudança intencional também pode disparar esse alerta.</dd>
-<dt>PIT Gregor</dt><dd>O motor modifica o bytecode para testar se o novo teste percebe a mudança. <code>KILLED</code> indica detecção por asserção e <code>SURVIVED</code> indica que o teste passou. Resultados inconclusivos ficam fora do denominador.</dd>
+<dt>PIT Gregor</dt><dd>O motor modifica o bytecode para testar se o novo teste percebe a mudança. <code>KILLED_ASSERTION</code> registra falha de asserção. <code>KILLED_UNEXPECTED_EXCEPTION</code> registra uma exceção inesperada. <code>SURVIVED</code> indica que um teste alcançou o ponto alterado e a suíte passou. Resultados inconclusivos ficam fora do denominador.</dd>
 </dl>
 <details><summary>Quando um resultado verde exige atenção?</summary><p><code>PROMPT_ONLY</code> significa que a ferramenta preparou o pedido, sem avaliar um teste gerado. <code>NO_TESTS</code> indica que a descoberta não encontrou testes. Valores nulos em medições exigem investigação. Consulte também <code>strict</code> e <code>fail-on-survivor</code> na <a href="https://github.com/marcelomamorim/wit-check/blob/main/regression/action.yml">lista de opções da ação</a>.</p></details>
 </section>

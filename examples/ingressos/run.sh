@@ -23,4 +23,4 @@ docker build -q -t witcheck:ingressos .
 docker run --rm --network none --read-only --tmpfs /tmp:rw,exec,nosuid,size=2g \
   --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt=no-new-privileges \
   --pids-limit 256 --memory=4g -v "$work:/repo:ro" -v "$PWD/examples/ingressos/responses:/responses:ro" \
-  -v "$out:/out" witcheck:ingressos --responses /responses --fail-on-gap
+  -v "$out:/out" witcheck:ingressos --responses /responses --pit 24 --fail-on-gap

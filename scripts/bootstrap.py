@@ -9,6 +9,26 @@ root = Path(".wit-tools")
 root.mkdir(exist_ok=True)
 maven = "https://repo.maven.apache.org/maven2/"
 files = {
+    "testng.jar": (
+        "org/testng/testng/7.10.2/testng-7.10.2.jar",
+        "225fd56447f2e5e439db3b483a79cd9f294fad9f357f8352b12ee6a3411ebb15",
+    ),
+    "jcommander.jar": (
+        "com/beust/jcommander/1.82/jcommander-1.82.jar",
+        "deeac157c8de6822878d85d0c7bc8467a19cc8484d37788f7804f039dde280b1",
+    ),
+    "slf4j-api.jar": (
+        "org/slf4j/slf4j-api/2.0.16/slf4j-api-2.0.16.jar",
+        "a12578dde1ba00bd9b816d388a0b879928d00bab3c83c240f7013bf4196c579a",
+    ),
+    "snakeyaml.jar": (
+        "org/yaml/snakeyaml/2.3/snakeyaml-2.3.jar",
+        "63a76fe66b652360bd4c2c107e6f0258daa7d4bb492008ba8c26fcd230ff9146",
+    ),
+    "gson.jar": (
+        "com/google/code/gson/gson/2.13.2/gson-2.13.2.jar",
+        "dd0ce1b55a3ed2080cb70f9c655850cda86c206862310009dcb5e5c95265a5e0",
+    ),
     "asm.jar": (
         "org/ow2/asm/asm/9.7/asm-9.7.jar",
         "adf46d5e34940bdf148ecdd26a9ee8eea94496a72034ff7141066b3eea5c4e9d",
