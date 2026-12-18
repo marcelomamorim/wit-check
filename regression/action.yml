@@ -54,7 +54,11 @@ runs:
   using: composite
   steps:
     - shell: bash
+      working-directory: ${{ github.action_path }}/..
+      run: mvn -B -pl core package
+    - shell: bash
       env:
+        WC_LEGACY: 'true'
         WC_BASE: ${{ inputs.base-ref }}
         WC_PROVIDER: ${{ inputs.provider }}
         WC_MODEL: ${{ inputs.model }}
@@ -69,4 +73,4 @@ runs:
         WC_STRICT: ${{ inputs.strict }}
         WC_FAIL_ON_GAP: ${{ inputs.fail-on-gap }}
         WC_FAIL_ON_SURVIVOR: ${{ inputs.fail-on-survivor }}
-      run: python3 -I "$GITHUB_ACTION_PATH/../scripts/ci.py"
+      run: python3 -I "$GITHUB_ACTION_PATH/../scripts/verified_ci.py"

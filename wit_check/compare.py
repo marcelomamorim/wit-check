@@ -14,7 +14,6 @@ import tempfile
 from pathlib import Path
 
 from . import evidence
-from .validator import extract_java_code
 
 
 def run(*cmd, cwd=None, timeout=120, check=True, env=None):
@@ -676,7 +675,8 @@ def evaluate(args, builds, key, helper, task, record):
         return "PROMPT_ONLY"
     if raw.strip() == "ABSTAIN":
         return "ABSTAIN"
-    _, code = extract_java_code(raw)
+    block = re.search(r"```(?:java)?\s*\n(.*?)```", raw, re.S | re.I)
+    code = (block[1] if block else raw).strip()
     if not re.search(
         r"\bpublic\s+(?:final\s+)?class\s+" + record["class_name"] + r"\b", code
     ):

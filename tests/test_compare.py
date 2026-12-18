@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from wit_check.cli import main
+from wit_check.__main__ import main
 from wit_check.compare import annotations, measure, prompt
 
 ROOT = Path(__file__).resolve().parents[1]

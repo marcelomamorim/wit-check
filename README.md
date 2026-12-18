@@ -29,7 +29,7 @@ Rode `bash scripts/commons-numbers.sh` para comparar dois commits públicos do A
 
 ## Integração contínua
 
-Copie [o workflow de exemplo](examples/wit-check.yml) para `.github/workflows/wit-check.yml` no **repositório Java** depois de publicar esta revisão do WITCheck. Substitua `@main` pelo SHA revisado da ferramenta antes de ativar uma chave. A [ação diferencial](regression/action.yml) fica em `regression/`. A ação na raiz mantém a interface antiga de análise simples.
+Copie [o workflow de exemplo](examples/wit-check.yml) para `.github/workflows/wit-check.yml` no **repositório Java** depois de publicar esta revisão do WITCheck. Substitua `@main` pelo SHA revisado da ferramenta antes de ativar uma chave. A ação na raiz e a ação em `verify/` usam a CLI Java. O caminho `regression/` aceita a configuração antiga de diagnóstico e usa o mesmo executor.
 
 O workflow reage a push e pull request que alterem arquivos Java. Usa o último commit anterior ao push ou o ancestral comum entre base e ponta do PR. Para branches novas usa o pai do primeiro HEAD recebido. Um commit sem pai exige uma base explícita existente. O título do PR ou assunto do commit entra como descrição da mudança. Use `intent` para informar o contrato esperado.
 
@@ -49,19 +49,9 @@ O CFG mede pontos e ramos, sem enumerar todos os caminhos executáveis. Uma cham
 
 ## Execução manual em código confiável
 
-A CLI local executa Java diretamente, sem a proteção do contêiner. Use Git, JDK 17 ou superior e Python 3.9+. O bootstrap verifica os arquivos pelos hashes SHA-256 registrados em [scripts/bootstrap.py](scripts/bootstrap.py). As ferramentas externas mantêm suas próprias licenças e ficam fora do Git.
+A CLI em Java usa Docker por padrão. O Python dentro da imagem prepara os snapshots, coordena a execução e carrega as dependências do WIT original, que usa Z3 e SymPy. O modo `runtime: local` usa o mesmo executor e exige Python no host. Veja [o guia de configuração](docs/configuracao.md) para instalar as ferramentas e rodar a CLI.
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install z3-solver sympy
-python scripts/bootstrap.py
-python -m wit_check compare --repo /caminho/projeto --base HEAD^ --head HEAD
-python -m wit_check compare --help
-WIT_INTEGRATION=1 python -m unittest discover -s tests -v
-```
-
-Para reaproveitar análises, informe `--wit-base` e `--wit-head` com os dois JSONs originais correspondentes. Para repetir respostas sem uma API, grave `<case>.txt` em uma pasta e use `--responses PASTA --pit 2`. Escolha uma pasta de saída nova com `--output-dir` para cada experimento.
+A interface antiga `python -m wit_check --files` foi aposentada. As opções de escopo `diff`, `target` e `project` da CLI Java selecionam o código versionado a analisar. Respostas gravadas podem ser reproduzidas com `--responses PASTA`.
 
 ## Relatório e política de bloqueio
 
@@ -73,6 +63,4 @@ Para reaproveitar análises, informe `--wit-base` e `--wit-head` com os dois JSO
 
 ## Escopo inicial
 
-Suporte a um módulo por vez, com fontes em `src/main/java` e testes JUnit em `src/test/java`. Configure `source-root`, `test-root` e `release` na ação. A imagem usa JDK 17. A CLI aceita dependências previamente compiladas via `--classpath`. A ação ainda não resolve Maven, Gradle, recursos de teste, módulos múltiplos ou processadores de anotações. O modo autônomo continua disponível. A CLI Java detecta JUnit 4, JUnit 5 e TestNG em módulos com uma configuração inequívoca. A análise padrão do WIT é não modular.
-
-O comando antigo `python -m wit_check --files examples/LinkPermissionDemo.java` continua disponível como inspeção heurística. O comando diferencial para validar uma mudança é `python -m wit_check compare`.
+Suporte a um módulo por vez, com fontes em `src/main/java` e testes JUnit em `src/test/java`. Configure `source-root`, `test-root` e `release` na ação. A imagem usa JDK 17. A CLI aceita dependências previamente compiladas via `--classpath`. A configuração aceita JARs e recursos de teste explícitos. A resolução automática de dependências Maven e Gradle, módulos múltiplos e processadores de anotações continuam fora do escopo. O modo autônomo continua disponível. A CLI Java detecta JUnit 4, JUnit 5 e TestNG em módulos com uma configuração inequívoca. A análise padrão do WIT é não modular.

@@ -25,14 +25,8 @@ jobs:
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
 
-      - name: Smoke test CLI on example Java class (dry-run + javac validation)
-        run: |
-          python3 -m wit_check \
-            --files examples/LinkPermissionDemo.java \
-            --strategy hybrid \
-            --provider dry-run \
-            --only-exceptional \
-            --validate \
-            --fail-on-invalid \
-            --github-summary \
-            --output-dir wit-check-out
+      - name: Build Maven modules and test Java policies
+        run: mvn -B verify
+
+      - name: Verify the Java CLI is packaged
+        run: test -f core/target/witcheck-core-0.2.0-SNAPSHOT-cli.jar
