@@ -10,7 +10,7 @@
 <script defer src="site.js"></script>
 </head>
 <body>
-<header><nav aria-label="Principal"><a class="brand" href="#inicio"><img src="mark.svg" width="31" height="30" alt="">WITCheck</a><a href="#exemplo">Simulação</a><a href="#pipeline">GitHub Actions</a><a href="#relatorio">Relatório</a><a class="git" href="https://github.com/marcelomamorim/wit-check">GitHub ↗</a></nav></header>
+<header><nav aria-label="Principal"><a class="brand" href="#inicio"><img src="mark.svg" width="31" height="30" alt="">WITCheck</a><a href="#exemplo">Simulação</a><a href="#arquitetura">Arquitetura</a><a href="#pipeline">Instalação</a><a href="#config">Configuração</a><a href="#relatorio">Relatório</a><a class="git" href="https://github.com/marcelomamorim/wit-check">GitHub ↗</a></nav></header>
 <main id="inicio">
 <div class="hero">
 <img src="mark.svg" width="100" height="88" alt="">
@@ -22,7 +22,8 @@
 <p>Compare dois commits de exemplo, execute a suíte JUnit e veja uma regressão que passou pela suíte original.</p>
 <div class="term"><button data-copy="install">Copiar</button><pre id="install">git clone https://github.com/marcelomamorim/wit-check.git
 cd wit-check
-bash scripts/demo.sh</pre></div>
+git checkout d903d9d44c56ac48c3f0903be6bfe0bad9445ef8
+bash examples/ingressos/run.sh</pre></div>
 <small>Mac ou Linux com Git e Docker em execução. A primeira execução baixa as dependências. Sem chave de IA.</small>
 </section>
 <section id="exemplo">
@@ -72,27 +73,103 @@ public class WitRegression {
 <details><summary>Como conferir a cobertura no relatório</summary>
 <p>No <a href="replay/bilheteria.json">JSON da simulação</a>, abra <code>changes[0].after.wit</code> e procure <code>quantidade &gt; 6</code>. O campo <code>throwingLine</code> aponta para a linha 9. Em <code>after.cfg</code>, o nó 14 contém <code>ATHROW</code>, a instrução de lançamento da máquina virtual Java. Os campos <code>existing: false</code> e <code>generated: true</code> indicam quem atingiu o ponto.</p>
 <p>Contamos os dois lançamentos distintos no método novo, primeiro com os testes existentes e depois incluindo o gerado. A medição não representa a cobertura de todos os caminhos do projeto. O resultado <code>BEHAVIOR_CHANGE</code> é esperado porque o limite mudou de propósito.</p></details>
-<h3>4. Reproduza no terminal</h3>
+<h3>4. Como o teste reage a regressões simuladas?</h3>
+<p>O motor Gregor do PIT altera condições em bytecode. Um operador separado altera o tipo de exceção em lançamentos explícitos elegíveis. Cada alteração foi avaliada isoladamente com a suíte existente e com o teste de sete ingressos.</p>
+<table><thead><tr><th>Mutante</th><th>Suíte existente</th><th>Teste de sete ingressos</th></tr></thead>
+<tbody><tr><td>Remove o limite de seis</td><td>Sobreviveu</td><td>Detectado por falha de asserção</td></tr>
+<tr><td>Troca o tipo da exceção para sete ingressos</td><td>Sem alcance</td><td>Detectado por exceção inesperada</td></tr></tbody></table>
+<p>A suíte detectou 8 de 10 mutantes. Com o teste adicional, detectou 10 de 10. O relatório distingue os mutantes sobreviventes dos que a suíte original não alcançou.</p>
+<h3>5. Reproduza no terminal</h3>
 <p>Na pasta do WITCheck, com Git e Docker, execute o comando abaixo. Ele cria duas revisões temporárias, roda o WIT e o JUnit e reaplica o teste gerado pelo Codex. Não requer chave de API.</p>
 <div class="term"><button data-copy="simular">Copiar</button><pre id="simular">bash examples/ingressos/run.sh</pre></div>
 <h3>Isso acontece em projetos reais?</h3>
 <p>Sim. Em um <a href="https://arxiv.org/abs/2105.00500">estudo de 27 bibliotecas Java de código aberto</a>, Lima e colegas observaram que instruções de lançamento e trechos de tratamento de exceções tinham cobertura inferior à do código em geral. O estudo documenta essa lacuna. A bilheteria é uma simulação criada para demonstrar como investigá-la.</p>
 </section>
+<section id="arquitetura">
+<h2>Da alteração ao relatório</h2>
+<ol class="flow">
+<li><strong>Seleção.</strong> A CLI Java compara os snapshots dos commits ou analisa alvos selecionados em uma revisão.</li>
+<li><strong>Pré-condições.</strong> O executor invoca o WIT original e mapeia suas condições ao método e ao grafo de fluxo de controle do bytecode.</li>
+<li><strong>Evidência.</strong> A suíte existente mede instruções de lançamento e entradas de tratador alcançadas. A análise dos testes procura asserções que verifiquem o tipo esperado.</li>
+<li><strong>Avaliação opcional.</strong> O PIT cria um painel de mutantes para as duas suítes. Com autorização explícita, a ferramenta envia prompts ao provedor escolhido e valida os testes propostos.</li>
+<li><strong>Entrega.</strong> O WITCheck gera relatórios HTML, JSON e Markdown e pode preparar um PR complementar em rascunho.</li>
+</ol>
+<p>O suporte atual cobre um módulo Java por vez. Projetos com plugins de geração de código, recursos de teste ou dependências externas podem exigir preparação adicional. O Maven integra a verificação ao <code>verify</code>.</p>
+</section>
 <section id="pipeline">
-<div class="eyebrow">02 / Integração contínua</div>
-<h2>Configure o GitHub Actions</h2>
-<p>Salve o arquivo abaixo em <code>.github/workflows/wit-check.yml</code> no seu projeto Java. O fluxo compara a base e a ponta do pull request ou o estado anterior e o novo após um push.</p>
-<p>Comece com um módulo Java 17 que use <code>src/main/java</code> e <code>src/test/java</code>. A ação compila com <code>javac</code> e inclui JUnit. Dependências do Maven e do Gradle ainda precisam de integração.</p>
-<form id="options">
-<label>Provedor<select id="provider"><option value="dry-run">Sem IA (dry-run)</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="gemini">Gemini</option></select></label>
-<label>Estratégia<select id="strategy"><option value="hybrid">Híbrida</option><option value="wit">Com WIT</option><option value="baseline">Sem WIT</option></select></label>
-<label>Mutantes por método<select id="pit" disabled><option value="0">Desativado</option><option>1</option><option>2</option><option>5</option></select></label>
-<label class="check"><input type="checkbox" id="gap"> Bloquear se restarem pontos ou ramos sem cobertura</label>
-</form>
-<p id="mode" aria-live="polite"></p><p id="advice"></p>
-<div class="term yaml"><div class="bar"><span>wit-check.yml</span><a id="save" download="wit-check.yml">Baixar YAML</a><button data-copy="workflow">Copiar</button></div><pre id="workflow"></pre></div>
-<noscript><a href="wit-check.yml">Baixar workflow sem IA</a></noscript>
-<details><summary>Como validar a primeira execução?</summary><p>Abra um pull request alterando uma condição em um arquivo Java. Em <b>Actions → WITCheck</b>, consulte o resumo e baixe o artefato. Confira se as duas suítes passaram e se a assinatura do alvo corresponde à mudança. Comece em modo informativo antes de tornar a verificação obrigatória.</p><p>O modo sem IA ainda bloqueia falhas da suíte e da análise. Em produção, use runners descartáveis, revise a versão fixada da ação e restrinja o acesso aos relatórios, que contêm código. Com eventos de push e pull request, uma alteração pode gerar duas execuções.</p></details>
+<h2>Integre ao seu projeto</h2>
+<h3>GitHub Actions</h3>
+<p>Salve o workflow em <code>.github/workflows/wit-check.yml</code>. A ação usa a política de <code>.witcheck.yml</code> da base do PR. Por padrão, roda o diagnóstico sem enviar código a um provedor.</p>
+<div class="term yaml"><div class="bar"><a href="wit-check.yml" download>Baixar workflow</a><button data-copy="workflow">Copiar</button></div><pre id="workflow">name: WITCheck
+on:
+  pull_request:
+    paths: [&#x27;**/*.java&#x27;]
+  push:
+    paths: [&#x27;**/*.java&#x27;]
+permissions:
+  contents: read
+jobs:
+  exceptions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: &#x27;17&#x27;
+      - uses: marcelomamorim/wit-check/verify@d903d9d44c56ac48c3f0903be6bfe0bad9445ef8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: witcheck-report
+          path: wit-check-out/
+</pre></div>
+<h3>Maven, GitLab CI e outros ambientes</h3>
+<p>Instale os artefatos com <code>mvn -B install</code>. Para automatizar o diagnóstico no Maven, configure o plugin <code>io.github.marcelomamorim:witcheck-maven-plugin</code> com a meta <code>check</code> em <code>verify</code>. Em outras plataformas de CI, execute a CLI e preserve a pasta de saída como artefato.</p>
+<div class="term"><button data-copy="cli">Copiar</button><pre id="cli">java -jar core/target/witcheck-core-0.2.0-SNAPSHOT-cli.jar \
+  --home "$PWD" --repo /caminho/do/projeto \
+  --base main --head HEAD --config /caminho/.witcheck.yml \
+  --out /tmp/witcheck-relatorio</pre></div>
+<p>Consulte o <a href="https://github.com/marcelomamorim/wit-check/blob/d903d9d44c56ac48c3f0903be6bfe0bad9445ef8/docs/configuracao.md">guia completo</a> para a configuração do <code>pom.xml</code>, o uso de respostas já gravadas e os requisitos do Docker.</p>
+</section>
+<section id="config">
+<h2>Escolha o escopo, a evidência e a entrega</h2>
+<div class="table-scroll"><table><thead><tr><th>Configuração</th><th>Opções e efeito</th></tr></thead><tbody>
+<tr><td><code>scope</code> e <code>targets</code></td><td><code>diff</code> para mudanças, <code>target</code> para arquivos, classes ou pacotes, <code>project</code> para o módulo.</td></tr>
+<tr><td><code>source</code>, <code>tests</code>, <code>framework</code>, <code>release</code></td><td>Raízes Java, versão de compilação e detecção automática de JUnit 4, JUnit 5 e TestNG. Também há modo autônomo.</td></tr>
+<tr><td><code>runtime</code>, <code>timeout</code>, <code>max_methods</code></td><td>Docker por padrão. Diagnóstico local para código confiável. Tempo por processo e quantidade de métodos para preparar prompts.</td></tr>
+<tr><td><code>mutation.*</code></td><td>Desativado por padrão. Ao ativar, limite o número de mutantes, escolha comportamento excepcional ou método inteiro e configure trocas de tipo de exceção.</td></tr>
+<tr><td><code>validation.level</code></td><td><code>basic</code> exige execução e oráculo reconhecido. <code>structural</code> acrescenta evidência de alcance adequada ao motivo da geração. <code>mutation</code> também exige detectar um sobrevivente.</td></tr>
+<tr><td><code>generation.enabled</code> e <code>generation.triggers</code></td><td>Adesão explícita. Selecione pré-condição nova, caminho descoberto, oráculo insuficiente ou mutante sobrevivente. A ação exige ativação explícita também no workflow.</td></tr>
+<tr><td><code>generation.provider</code> e <code>generation.model</code></td><td>Gemini 3.5 Flash-Lite como modelo padrão quando a geração é ativada. Há adaptadores para OpenRouter, OpenAI, Anthropic e API local. Use projeto Gemini sem faturamento para a modalidade gratuita.</td></tr>
+<tr><td>Limites e histórico</td><td>Configure requisições, tokens de saída e até duas tentativas por alvo. Provedores pagos usam uma reserva por chamada. Limite por PR exige histórico compartilhado. Com <code>storage.type: none</code>, vale o limite da execução.</td></tr>
+</tbody></table></div>
+<div class="term yaml"><div class="bar"><a href="witcheck-policy.yml" download>Baixar política</a><button data-copy="policy">Copiar</button></div><pre id="policy">scope: diff
+runtime: docker
+source: src/main/java
+tests: src/test/java
+framework: auto
+release: &#x27;17&#x27;
+timeout: 120
+max_methods: 20
+mutation:
+  enabled: false
+  scope: exceptional
+  max_mutants: 8
+validation:
+  level: structural
+generation:
+  enabled: false
+  triggers:
+    new_exception_paths: true
+    uncovered_paths: true
+storage:
+  type: none
+</pre></div>
+<p>O relatório inclui o diagnóstico e os arquivos Java validados. A abertura de um PR em rascunho é opcional e usa um comando separado, executado por quem tem permissão de escrita. O guia descreve o procedimento e os níveis de validação.</p>
 </section>
 <section id="relatorio">
 <div class="eyebrow">03 / Evidências</div>
@@ -102,15 +179,14 @@ public class WitRegression {
 <dt>WIT</dt><dd>Extrai pré-condições de exceção do código anterior e do novo. Compare <code>wit_added</code> e <code>wit_removed</code> para saber quais condições mudaram.</dd>
 <dt>ASM e JUnit</dt><dd>O ASM constrói o grafo de fluxo de controle do bytecode. As sondas registram lançamentos explícitos, entradas de tratadores, chamadas candidatas a validadores e ramos que podem levar a esses pontos. Um ponto alcançado não comprova o caminho completo.</dd>
 <dt>Teste diferencial</dt><dd>O mesmo teste roda nas duas versões. Se passar na base e falhar por asserção na nova versão, <code>POSSIBLE_REGRESSION</code> pede revisão do contrato. Uma mudança intencional também pode disparar esse alerta.</dd>
-<dt>PIT Gregor</dt><dd>O motor modifica o bytecode para testar se o novo teste percebe a mudança. <code>KILLED</code> indica detecção por asserção e <code>SURVIVED</code> indica que o teste passou. Resultados inconclusivos ficam fora do denominador.</dd>
+<dt>PIT Gregor</dt><dd>O motor modifica o bytecode para testar se o novo teste percebe a mudança. <code>KILLED_ASSERTION</code> registra falha de asserção. <code>KILLED_UNEXPECTED_EXCEPTION</code> registra uma exceção inesperada. <code>SURVIVED</code> indica que um teste alcançou o ponto alterado e a suíte passou. Resultados inconclusivos ficam fora do denominador.</dd>
 </dl>
 <details><summary>Quando um resultado verde exige atenção?</summary><p><code>PROMPT_ONLY</code> significa que a ferramenta preparou o pedido, sem avaliar um teste gerado. <code>NO_TESTS</code> indica que a descoberta não encontrou testes. Valores nulos em medições exigem investigação. Consulte também <code>strict</code> e <code>fail-on-survivor</code> na <a href="https://github.com/marcelomamorim/wit-check/blob/main/regression/action.yml">lista de opções da ação</a>.</p></details>
 </section>
-<section id="futuro">
-<div class="eyebrow">04 / Próximos passos</div>
-<h2>O que queremos investigar</h2>
-<p>As propostas incluem carregar dependências de projetos Maven e Gradle, mostrar a linha afetada diretamente no pull request e comparar o poder de detecção da suíte original com o dos testes adicionais sobre os mesmos mutantes.</p>
-<a href="https://github.com/marcelomamorim/wit-check/issues">Sugerir um caso de uso no GitHub ↗</a>
+<section id="projeto-real">
+<h2>Validação em projeto real</h2>
+<p>No módulo Primes do Apache Commons Numbers, comparamos duas revisões públicas fixas. As duas suítes passaram. O WITCheck analisou <code>Primes.nextPrime(int)</code> e <code>Primes.primeFactors(int)</code>. A suíte original detectou os quatro mutantes selecionados nessa configuração. O resultado descreve apenas esse painel.</p>
+<p><a href="https://github.com/marcelomamorim/wit-check/actions/workflows/verify-action.yml">Execuções e artefatos no GitHub Actions</a></p>
 </section>
 <section id="referencias" aria-labelledby="titulo-referencias">
 <h2 id="titulo-referencias">Referências</h2>

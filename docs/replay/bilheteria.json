@@ -1,9 +1,11 @@
 {
-  "base": "7ed2d57c869a1cf938f9251838c20fb079f63b00",
-  "head": "7247d0252ad2cdf8118be6ecd42d365f31234298",
+  "base": "26523956aa43c393f46d5fe13c910b61742dbfcb",
+  "scope": "diff",
+  "schema": 2,
+  "head": "d720c7c8553ced80078deac19e445886cc178427",
   "strategy": "hybrid",
   "provider": "dry-run",
-  "pit_limit": 0,
+  "pit_limit": 24,
   "changes": [
     {
       "key": "demo.Bilheteria#total(I)I",
@@ -145,6 +147,20 @@
             "tags": []
           }
         ],
+        "framework": "junit5",
+        "tests": {
+          "[engine:junit-jupiter]/[class:demo.BilheteriaTest]/[method:aceitaSeis()]": [
+            0,
+            1,
+            7
+          ],
+          "[engine:junit-jupiter]/[class:demo.BilheteriaTest]/[method:recusaZero()]": [
+            0,
+            1,
+            2,
+            6
+          ]
+        },
         "branches_to_sites": [
           {
             "src": 1,
@@ -401,6 +417,22 @@
             "tags": []
           }
         ],
+        "framework": "junit5",
+        "tests": {
+          "[engine:junit-jupiter]/[class:demo.BilheteriaTest]/[method:aceitaSeis()]": [
+            0,
+            1,
+            7,
+            9,
+            15
+          ],
+          "[engine:junit-jupiter]/[class:demo.BilheteriaTest]/[method:recusaZero()]": [
+            0,
+            1,
+            2,
+            6
+          ]
+        },
         "branches_to_sites": [
           {
             "src": 1,
@@ -457,12 +489,254 @@
         ]
       ],
       "wit_removed": [],
+      "mutants": [
+        {
+          "target": "demo.Bilheteria#total(I)I",
+          "sha256": "f4196a9e15da842eebb98f0f60200f65a58e2dacbe787b033c3e9d262e034fe6",
+          "raw_sha256": "f69a1a6b2e67fae031110a2519d4691e5fcde34027f6a429b12c0d01b3848b85",
+          "line": 5,
+          "operator": "org.pitest.mutationtest.engine.gregor.mutators.NegateConditionalsMutator",
+          "description": "negated conditional",
+          "index": 1,
+          "verdict": "SURVIVED",
+          "generated": "SURVIVED",
+          "existing": "KILLED_ASSERTION",
+          "existing_killers": {
+            "[engine:junit-jupiter]/[class:demo.BilheteriaTest]/[method:aceitaSeis()]": "KILLED_UNEXPECTED_EXCEPTION",
+            "[engine:junit-jupiter]/[class:demo.BilheteriaTest]/[method:recusaZero()]": "KILLED_ASSERTION"
+          },
+          "status": "SURVIVED",
+          "generated_killers": {},
+          "combined": "KILLED_ASSERTION"
+        },
+        {
+          "target": "demo.Bilheteria#total(I)I",
+          "sha256": "4243d4ca0d7f914f6c9317a562ef64729d614339844a016c5023c813a8c850c7",
+          "raw_sha256": "58c711483900da37ef0d673bbc73bd9186e7748c9eab84a0c9f16d64e5c2e127",
+          "line": 8,
+          "operator": "org.pitest.mutationtest.engine.gregor.mutators.NegateConditionalsMutator",
+          "description": "negated conditional",
+          "index": 9,
+          "verdict": "KILLED",
+          "generated": "KILLED_ASSERTION",
+          "existing": "KILLED_UNEXPECTED_EXCEPTION",
+          "existing_killers": {
+            "[engine:junit-jupiter]/[class:demo.BilheteriaTest]/[method:aceitaSeis()]": "KILLED_UNEXPECTED_EXCEPTION"
+          },
+          "status": "KILLED_ASSERTION",
+          "generated_killers": {
+            "demo.WitRegression": "KILLED_ASSERTION"
+          },
+          "combined": "KILLED_UNEXPECTED_EXCEPTION"
+        },
+        {
+          "target": "demo.Bilheteria#total(I)I",
+          "sha256": "ba785c5ed67edebb348fdf4f13ac3f00e7f6f4adcace2fac10d73979b70b6a1a",
+          "raw_sha256": "e3d8be20fe45f59fd6f93b1a1973df90185c987e5813b69035985924e01f271a",
+          "line": 5,
+          "operator": "org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator",
+          "description": "changed conditional boundary",
+          "index": 1,
+          "verdict": "SURVIVED",
+          "generated": "SURVIVED",
+          "existing": "KILLED_ASSERTION",
+          "existing_killers": {
+            "[engine:junit-jupiter]/[class:demo.BilheteriaTest]/[method:recusaZero()]": "KILLED_ASSERTION"
+          },
+          "status": "SURVIVED",
+          "generated_killers": {},
+          "combined": "KILLED_ASSERTION"
+        },
+        {
+          "target": "demo.Bilheteria#total(I)I",
+          "sha256": "48c624f66620c53316c398f867cb5afb02d574a406aa52a00e46ad90b80209e6",
+          "raw_sha256": "76e812cbeb89a6c2764a81825787fb4610a04cf8d7c493cd46a7cc1a1ae37223",
+          "line": 8,
+          "operator": "org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator",
+          "description": "changed conditional boundary",
+          "index": 9,
+          "verdict": "SURVIVED",
+          "generated": "SURVIVED",
+          "existing": "KILLED_UNEXPECTED_EXCEPTION",
+          "existing_killers": {
+            "[engine:junit-jupiter]/[class:demo.BilheteriaTest]/[method:aceitaSeis()]": "KILLED_UNEXPECTED_EXCEPTION"
+          },
+          "status": "SURVIVED",
+          "generated_killers": {},
+          "combined": "KILLED_UNEXPECTED_EXCEPTION"
+        },
+        {
+          "target": "demo.Bilheteria#total(I)I",
+          "sha256": "0043081d9439f7baef4c4fc507708f51822f5f5ccfe398cf1a946617e3b29562",
+          "raw_sha256": "b55bcd61813ca84aa931fe01376b36603f26963db2884199593f6b1bf5548d61",
+          "line": 5,
+          "operator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_ORDER_ELSE",
+          "description": "removed conditional - replaced comparison check with false",
+          "index": 1,
+          "verdict": "SURVIVED",
+          "generated": "SURVIVED",
+          "existing": "KILLED_ASSERTION",
+          "existing_killers": {
+            "[engine:junit-jupiter]/[class:demo.BilheteriaTest]/[method:recusaZero()]": "KILLED_ASSERTION"
+          },
+          "status": "SURVIVED",
+          "generated_killers": {},
+          "combined": "KILLED_ASSERTION"
+        },
+        {
+          "target": "demo.Bilheteria#total(I)I",
+          "sha256": "1b9ed907362005e9138755cd3d7f6ddb74bf9ba642efcbf8ca3771b33f798ad9",
+          "raw_sha256": "214c93ac4573e7b3843927e8f66d1af1427887db1e48cefbe933d65aa22d2c0d",
+          "line": 5,
+          "operator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_ORDER_IF",
+          "description": "removed conditional - replaced comparison check with true",
+          "index": 1,
+          "verdict": "SURVIVED",
+          "generated": "SURVIVED",
+          "existing": "KILLED_UNEXPECTED_EXCEPTION",
+          "existing_killers": {
+            "[engine:junit-jupiter]/[class:demo.BilheteriaTest]/[method:aceitaSeis()]": "KILLED_UNEXPECTED_EXCEPTION"
+          },
+          "status": "SURVIVED",
+          "generated_killers": {},
+          "combined": "KILLED_UNEXPECTED_EXCEPTION"
+        },
+        {
+          "target": "demo.Bilheteria#total(I)I",
+          "sha256": "e657726167caad8867d8c1bd24eae0cb22f85f0767048bdee4a651074f0cb7fe",
+          "raw_sha256": "2b05bf1046dc03ea1aecdbdb16e74d0d3754f4f1953b0e3cfca27abf419dc545",
+          "line": 8,
+          "operator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_ORDER_ELSE",
+          "description": "removed conditional - replaced comparison check with false",
+          "index": 9,
+          "verdict": "KILLED",
+          "generated": "KILLED_ASSERTION",
+          "existing": "SURVIVED",
+          "existing_killers": {},
+          "status": "KILLED_ASSERTION",
+          "generated_killers": {
+            "demo.WitRegression": "KILLED_ASSERTION"
+          },
+          "combined": "KILLED_ASSERTION"
+        },
+        {
+          "target": "demo.Bilheteria#total(I)I",
+          "sha256": "e5f7650cc70e0753fb529ea563ae7a239fc3ff46a674f04a749b682eccb7ee20",
+          "raw_sha256": "ef5a7937a3bf8e2bf0c7d4745d80133856cf6f2a33883a57c1456f87b4db8404",
+          "line": 8,
+          "operator": "org.pitest.mutationtest.engine.gregor.mutators.RemoveConditionalMutator_ORDER_IF",
+          "description": "removed conditional - replaced comparison check with true",
+          "index": 9,
+          "verdict": "SURVIVED",
+          "generated": "SURVIVED",
+          "existing": "KILLED_UNEXPECTED_EXCEPTION",
+          "existing_killers": {
+            "[engine:junit-jupiter]/[class:demo.BilheteriaTest]/[method:aceitaSeis()]": "KILLED_UNEXPECTED_EXCEPTION"
+          },
+          "status": "SURVIVED",
+          "generated_killers": {},
+          "combined": "KILLED_UNEXPECTED_EXCEPTION"
+        },
+        {
+          "target": "demo.Bilheteria#total(I)I",
+          "sha256": "a34d4dff2ee9b49760a59c86d91a8c0b6582989b64596c7a19acbb0df3327440",
+          "raw_sha256": "3f86230f7a7cfcf292942b0191bf10002c8a52ca603c4a5d0c80ac21ea7e356e",
+          "line": 6,
+          "operator": "EXCEPTION_TYPE_REPLACEMENT",
+          "description": "java.lang.IllegalArgumentException -> java.lang.IllegalStateException",
+          "index": 2,
+          "verdict": "SURVIVED",
+          "generated": "NO_COVERAGE",
+          "existing": "KILLED_ASSERTION",
+          "existing_killers": {
+            "[engine:junit-jupiter]/[class:demo.BilheteriaTest]/[method:recusaZero()]": "KILLED_ASSERTION"
+          },
+          "status": "NO_COVERAGE",
+          "generated_killers": {},
+          "combined": "KILLED_ASSERTION"
+        },
+        {
+          "target": "demo.Bilheteria#total(I)I",
+          "sha256": "2f4778ba6dc0e149236e7d5d82deeb4b6148db40cac7062d5cea6afbbfaf712b",
+          "raw_sha256": "722f310ac96f06b6b0f0c235a3e7e00720dee7a8cb80c7aea917768ef185ace1",
+          "line": 9,
+          "operator": "EXCEPTION_TYPE_REPLACEMENT",
+          "description": "java.lang.IllegalArgumentException -> java.lang.IllegalStateException",
+          "index": 10,
+          "verdict": "KILLED",
+          "generated": "KILLED_UNEXPECTED_EXCEPTION",
+          "existing": "NO_COVERAGE",
+          "existing_killers": {},
+          "status": "KILLED_UNEXPECTED_EXCEPTION",
+          "generated_killers": {
+            "demo.WitRegression": "KILLED_UNEXPECTED_EXCEPTION"
+          },
+          "combined": "KILLED_UNEXPECTED_EXCEPTION"
+        }
+      ],
+      "evidence": {
+        "added": [
+          [
+            "IllegalArgumentException",
+            "quantidade > 6"
+          ]
+        ],
+        "points": [
+          {
+            "node": 6,
+            "line": 6,
+            "existing": true,
+            "exception": "IllegalArgumentException",
+            "guard": "quantidade <= 0",
+            "checks": {
+              "[engine:junit-jupiter]/[class:demo.BilheteriaTest]/[method:recusaZero()]": "MATCH"
+            },
+            "generated": false,
+            "oracle": "NOT_EVALUATED"
+          },
+          {
+            "node": 14,
+            "line": 9,
+            "existing": false,
+            "exception": "IllegalArgumentException",
+            "guard": "quantidade > 6",
+            "checks": {},
+            "generated": true,
+            "oracle": "MATCH"
+          }
+        ],
+        "survivors": [
+          "removed conditional - replaced comparison check with false @8"
+        ]
+      },
+      "framework": "standalone",
+      "class_name": "WitRegression",
       "model": "replay",
-      "result": "BEHAVIOR_CHANGE"
+      "oracle_candidates": [
+        [
+          "demo.WitRegression",
+          "main",
+          "java.lang.IllegalArgumentException"
+        ]
+      ],
+      "result": "BEHAVIOR_CHANGE",
+      "mutation_summary": {
+        "total": 10,
+        "initial_kills": 8,
+        "combined_kills": 10,
+        "KILLED_ASSERTION": 5,
+        "KILLED_UNEXPECTED_EXCEPTION": 5,
+        "added_SURVIVED": 1,
+        "added_NO_COVERAGE": 1
+      }
     }
   ],
   "suites": [
     "PASS",
     "PASS"
+  ],
+  "suite_counts": [
+    2,
+    2
   ]
 }
