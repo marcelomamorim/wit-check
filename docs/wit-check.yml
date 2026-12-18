@@ -1,38 +1,26 @@
 name: WITCheck
 on:
-  push:
-    paths: ['**/*.java']
   pull_request:
+    paths: ['**/*.java']
+  push:
     paths: ['**/*.java']
 permissions:
   contents: read
-concurrency:
-  group: witcheck-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
   exceptions:
-    if: github.event.deleted != true
     runs-on: ubuntu-latest
-    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: marcelomamorim/wit-check/regression@e22a9ff103073b76c04f1bead6d7bf5a03ece46d
+      - uses: actions/setup-java@v4
         with:
-          strategy: hybrid
-          provider: dry-run
-          max-methods: '5'
-          pit: '0'
-          fail-on-gap: 'false'
+          distribution: temurin
+          java-version: '17'
+      - uses: marcelomamorim/wit-check/verify@d903d9d44c56ac48c3f0903be6bfe0bad9445ef8
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: witcheck-${{ github.run_id }}
-          path: |
-            wit-check-out/wit-check-report.json
-            wit-check-out/wit-check-pr-comment.md
-            wit-check-out/cases/*/WitRegression.java
-          retention-days: 7
+          name: witcheck-report
+          path: wit-check-out/

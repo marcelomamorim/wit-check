@@ -1,0 +1,21 @@
+scope: diff
+runtime: docker
+source: src/main/java
+tests: src/test/java
+framework: auto
+release: '17'
+timeout: 120
+max_methods: 20
+mutation:
+  enabled: false
+  scope: exceptional
+  max_mutants: 8
+validation:
+  level: structural
+generation:
+  enabled: false
+  triggers:
+    new_exception_paths: true
+    uncovered_paths: true
+storage:
+  type: none

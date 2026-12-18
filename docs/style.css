@@ -56,3 +56,8 @@ section{padding:36px 0}form,dl{grid-template-columns:1fr;gap:10px}dd{margin-bott
 .ganho{display:flex;align-items:center;gap:18px;padding:18px 0;border-block:1px solid var(--line);color:var(--muted)}
 .ganho strong{color:var(--green);font-size:24px;white-space:nowrap}
 @media(max-width:680px){#exemplo pre{font-size:12px;padding:12px}.ganho{display:block}.ganho strong{display:block}}
+
+.flow { padding-inline-start: 1.5rem; }
+.flow li { margin-block: .65rem; }
+.table-scroll { overflow-x: auto; }
+.table-scroll table { min-width: 36rem; }
