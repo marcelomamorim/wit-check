@@ -114,7 +114,7 @@ jobs:
           raw = json.loads((out / "diagnostic/wit/head/wit.json").read_text())
           assert raw["classes"], "WIT output must contain preconditions"
           assert report["suites"] == ["NOT_APPLICABLE", "PASS"], report["suites"]
-          assert report["suite_counts"][1] > 100, report["suite_counts"]
+          assert report["suite_counts"][0] > 100, report["suite_counts"]
           row = next(x for x in report["changes"] if x["key"].endswith("ArithmeticUtils#pow(II)I"))
           assert row["after"]["measurement"] == "PASS", row["after"]["measurement"]
           assert any(
@@ -123,7 +123,7 @@ jobs:
               for x in row["after"]["wit"]
           ), row["after"]["wit"]
           print("WIT mapped the negative exponent to ArithmeticException.")
-          print(f"Core tests discovered: {report['suite_counts'][1]}")
+          print(f"Core tests discovered: {report['suite_counts'][0]}")
           PY
       - uses: actions/upload-artifact@v4
         if: always()
