@@ -41,6 +41,8 @@ public final class WitCheck {
             tests,
             "--scope",
             scope,
+            "--strategy",
+            c.choice("strategy", "hybrid", "wit", "baseline"),
             "--release",
             c.get("release", "17"),
             "--framework",
