@@ -35,6 +35,10 @@ O workflow reage a push e pull request que alterem arquivos Java. Usa o último 
 
 A ação de diagnóstico roda a suíte e prepara os prompts. O PIT pode ser ativado sem um provedor de IA. Para usar a CLI Java, o plugin Maven ou habilitar geração na CI, consulte o [guia de configuração](docs/configuracao.md).
 
+## Uso via Maven e nas IDEs
+
+A CLI, o plugin Maven e as extensões do IntelliJ e do VS Code usam os mesmos relatórios. O WITCheck analisa fontes Java versionadas, apresenta o grafo de fluxo de controle do bytecode e mostra os caminhos excepcionais inferidos pelo WIT. Compare duas revisões ou consulte a sequência de alterações por commit. [Instalação e relatórios](docs/integracoes.md) · [Publicação nos três catálogos](docs/publicacao.md)
+
 ## Como funciona
 
 1. **WIT.** O processo executa o [artefato de Marcílio e Furia](https://doi.org/10.6084/m9.figshare.22217014) em cada árvore de produção. O JAR usa Z3 para obter exemplos. Lemos `classes[].methods[]`, `qualifiedSignature`, `pathCojunction`, `exception`, `maybe` e `z3Inputs`. A ausência de anotações pode indicar limitações do analisador. Uma condição estática não prova que uma exceção ocorreu.

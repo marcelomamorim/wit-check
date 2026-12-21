@@ -1,0 +1,67 @@
+{
+  "name": "witcheck",
+  "displayName": "WITCheck",
+  "version": "0.2.0",
+  "publisher": "marcelomamorim",
+  "description": "Inspect Java exception paths, compare commits and generate optional WITCheck tests",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Testing",
+    "Other"
+  ],
+  "main": "./extension.js",
+  "license": "MIT",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "witcheck.inspect",
+        "title": "WITCheck: Inspect Exception Paths"
+      },
+      {
+        "command": "witcheck.compare",
+        "title": "WITCheck: Compare Commits"
+      },
+      {
+        "command": "witcheck.history",
+        "title": "WITCheck: Show Exception Path History"
+      },
+      {
+        "command": "witcheck.generate",
+        "title": "WITCheck: Generate Exception Tests"
+      }
+    ],
+    "configuration": {
+      "title": "WITCheck",
+      "properties": {
+        "witcheck.cliJar": {
+          "type": "string",
+          "scope": "application",
+          "description": "Absolute path to the WITCheck CLI JAR."
+        },
+        "witcheck.java": {
+          "type": "string",
+          "scope": "application",
+          "default": "java",
+          "description": "Java 17 or newer executable."
+        }
+      }
+    }
+  },
+  "files": [
+    "extension.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/marcelomamorim/wit-check.git"
+  },
+  "homepage": "https://marcelomamorim.github.io/wit-check/"
+}

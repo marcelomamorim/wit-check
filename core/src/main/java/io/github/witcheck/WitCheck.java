@@ -21,11 +21,12 @@ public final class WitCheck {
   }
 
   private WitCheck(Map<String, String> args) throws Exception {
-    home = absolute(args.getOrDefault("--home", ".")).toRealPath();
+    home = absolute(args.get("--home")).toRealPath();
     repo = absolute(args.getOrDefault("--repo", ".")).toRealPath();
     out = absolute(args.getOrDefault("--out", "wit-check-out"));
     c = Config.read(args.containsKey("--config") ? absolute(args.get("--config")) : null);
-    scope = c.choice("scope", "diff", "target", "project");
+    scope = args.getOrDefault("--scope", c.choice("scope", "diff", "target", "project"));
+    if (!Set.of("diff", "target", "project").contains(scope)) throw new IllegalArgumentException("Invalid scope");
     tests = c.get("tests", "src/test/java");
     head = args.getOrDefault("--head", "HEAD");
     base = scope.equals("diff") ? args.getOrDefault("--base", "HEAD^") : head;
@@ -63,6 +64,7 @@ public final class WitCheck {
       options.add("--dependency-jar=" + dependency);
     }
     for (String target : c.list("targets")) options.add("--target=" + target);
+    if (args.containsKey("--target")) options.add("--target=" + args.get("--target"));
     if (pit) {
       options.add("--pit=" + c.positive("mutation.max_mutants", 8));
       options.add("--mutation-scope=" + c.choice("mutation.scope", "exceptional", "method"));
@@ -128,11 +130,23 @@ public final class WitCheck {
     Path initial = out.resolve("diagnostic");
     JsonObject report = measure(initial, null);
     Map<String, Set<String>> targets = new LinkedHashMap<>();
+    Map<String, JsonArray> selectedPaths = new LinkedHashMap<>();
+    String selection = args.getOrDefault("--selection", c.choice("generation.selection", "triggers", "all", "uncovered"));
+    if (!Set.of("triggers", "all", "uncovered").contains(selection)) throw new IllegalArgumentException("Invalid generation selection");
     for (var row : rows(report, "changes")) {
-      var triggers = reasons(c, row);
-      if (!triggers.isEmpty()) targets.put(id(row), triggers);
+      if (selection.equals("triggers")) {
+        var triggers = reasons(c, row);
+        if (!triggers.isEmpty()) targets.put(id(row), triggers);
+      } else {
+        var paths = Expaths.select(row, selection);
+        if (!paths.isEmpty()) {
+          selectedPaths.put(id(row), paths);
+          targets.put(id(row), Set.of(selection));
+        }
+      }
     }
     Files.writeString(out.resolve("targets.json"), gson.toJson(targets));
+    Files.writeString(out.resolve("generation-paths.json"), gson.toJson(selectedPaths));
     Path latest = initial;
     if (args.containsKey("--responses")) {
       latest = out.resolve("replay");
@@ -152,6 +166,11 @@ public final class WitCheck {
           String key = id(row);
           if (!pending.contains(key)) continue;
           String prompt = read(initial, "cases/" + key + "/prompt.txt", 128000);
+          if (selectedPaths.containsKey(key)) {
+            prompt = prompt.replace("Use one @Test method,", "Use a separate @Test method for each requested path,");
+            prompt += "\nRequired exception paths. Exercise each listed condition and verify the expected exception:\n"
+                + gson.toJson(selectedPaths.get(key));
+          }
           if (n > 1)
             prompt +=
                 "\nPrevious result: "
@@ -191,7 +210,7 @@ public final class WitCheck {
         for (var row : rows(report, "changes")) {
           String key = id(row);
           if (pending.contains(key)
-              && (qualifies(row, level, targets.get(key))
+              && (qualifies(row, level, targets.get(key), selectedPaths.get(key))
                   || Set.of("ABSTAIN", "POSSIBLE_REGRESSION", "INCONCLUSIVE")
                       .contains(str(row, "result")))) pending.remove(key);
         }
@@ -201,7 +220,7 @@ public final class WitCheck {
     for (var row : rows(report, "changes")) {
       String key = id(row), name = "Wit" + key + "Test";
       if (!name.equals(str(row, "class_name"))
-          || !qualifies(row, level, targets.getOrDefault(key, Set.of()))) continue;
+          || !qualifies(row, level, targets.getOrDefault(key, Set.of()), selectedPaths.get(key))) continue;
       String owner = str(row.getAsJsonObject("after"), "owner").replace('/', '.');
       if (!owner.matches("[a-zA-Z_$][\\w$]*(\\.[a-zA-Z_$][\\w$]*)*")) continue;
       String pkg = owner.substring(0, owner.lastIndexOf('.') + 1).replace('.', '/');
@@ -214,6 +233,7 @@ public final class WitCheck {
     Files.writeString(out.resolve("wit-check-report.json"), gson.toJson(report));
     for (String f : List.of("index.html", "wit-check-pr-comment.md"))
       Files.writeString(out.resolve(f), read(latest, f, 64000000));
+    Expaths.write(out, report);
     System.out.println("WITCheck: " + out + " (" + targets.size() + " eligible targets)");
     return report.get("verification_exit").getAsInt();
   }
@@ -231,11 +251,24 @@ public final class WitCheck {
               "--head",
               "--pr",
               "--responses",
-              "--dry-run")
+              "--dry-run", "--scope", "--target", "--selection", "--history")
           .contains(key)) throw new IllegalArgumentException("Unknown argument " + key);
-      args.put(key, key.equals("--dry-run") ? "true" : argv[++i]);
+      args.put(key, Set.of("--dry-run", "--history").contains(key) ? "true" : argv[++i]);
     }
-    return new WitCheck(args).run(args);
+    if (args.containsKey("--home")) return execute(args);
+    try (var runtime = RuntimeHome.open()) {
+      args.put("--home", runtime.path().toString());
+      return execute(args);
+    }
+  }
+
+  static int execute(Map<String, String> args) throws Exception {
+    return args.containsKey("--history") ? Expaths.history(args) : new WitCheck(args).run(args);
+  }
+
+  private static boolean qualifies(JsonObject row, String level, Set<String> reasons, JsonArray paths) {
+    if (paths == null) return Policy.qualifies(row, level, reasons);
+    return Policy.qualifies(row, level, Set.of()) && Expaths.verified(row, paths);
   }
 
   public static void main(String... argv) throws Exception {

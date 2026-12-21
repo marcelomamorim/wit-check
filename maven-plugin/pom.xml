@@ -2,6 +2,8 @@
   <modelVersion>4.0.0</modelVersion>
   <parent><groupId>io.github.marcelomamorim</groupId><artifactId>witcheck-parent</artifactId><version>0.2.0-SNAPSHOT</version></parent>
   <artifactId>witcheck-maven-plugin</artifactId><packaging>maven-plugin</packaging>
+  <name>WITCheck Maven Plugin</name>
+  <description>Run WITCheck during a Maven build</description>
   <dependencies>
     <dependency><groupId>io.github.marcelomamorim</groupId><artifactId>witcheck-core</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>org.apache.maven</groupId><artifactId>maven-plugin-api</artifactId><version>3.9.11</version><scope>provided</scope></dependency>

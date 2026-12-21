@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WITCheck · Testes de regressão para exceções em Java</title>
-<meta name="description" content="Compare dois commits Java, descubra quais validações ficaram sem teste e configure o WITCheck no GitHub Actions. Experimente sem chave de IA.">
+<meta name="description" content="Veja o grafo de fluxo de controle e os caminhos de exceção do Java, compare commits e integre o WITCheck ao Maven, a IDEs e à CI.">
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="style.css">
 <script defer src="site.js"></script>
 </head>
 <body>
-<header><nav aria-label="Principal"><a class="brand" href="#inicio"><img src="mark.svg" width="31" height="30" alt="">WITCheck</a><a href="#exemplo">Simulação</a><a href="#arquitetura">Arquitetura</a><a href="#pipeline">Instalação</a><a href="#config">Configuração</a><a href="#relatorio">Relatório</a><a class="git" href="https://github.com/marcelomamorim/wit-check">GitHub ↗</a></nav></header>
+<header><nav aria-label="Principal"><a class="brand" href="#inicio"><img src="mark.svg" width="31" height="30" alt="">WITCheck</a><a href="#exemplo">Simulação</a><a href="#arquitetura">Arquitetura</a><a href="#pipeline">Instalação</a><a href="#historico">Histórico</a><a href="#config">Configuração</a><a href="#relatorio">Relatório</a><a class="git" href="https://github.com/marcelomamorim/wit-check">GitHub ↗</a></nav></header>
 <main id="inicio">
 <div class="hero">
 <img src="mark.svg" width="100" height="88" alt="">
@@ -127,13 +127,38 @@ jobs:
           name: witcheck-report
           path: wit-check-out/
 </pre></div>
-<h3>Maven, GitLab CI e outros ambientes</h3>
-<p>Instale os artefatos com <code>mvn -B install</code>. Para automatizar o diagnóstico no Maven, configure o plugin <code>io.github.marcelomamorim:witcheck-maven-plugin</code> com a meta <code>check</code> em <code>verify</code>. Em outras plataformas de CI, execute a CLI e preserve a pasta de saída como artefato.</p>
-<div class="term"><button data-copy="cli">Copiar</button><pre id="cli">java -jar core/target/witcheck-core-0.2.0-SNAPSHOT-cli.jar \
-  --home "$PWD" --repo /caminho/do/projeto \
-  --base main --head HEAD --config /caminho/.witcheck.yml \
-  --out /tmp/witcheck-relatorio</pre></div>
-<p>Consulte o <a href="https://github.com/marcelomamorim/wit-check/blob/d903d9d44c56ac48c3f0903be6bfe0bad9445ef8/docs/configuracao.md">guia completo</a> para a configuração do <code>pom.xml</code>, o uso de respostas já gravadas e os requisitos do Docker.</p>
+<h3>Maven</h3>
+<p>Na raiz do WITCheck, rode <code>mvn -B install</code> para instalar a versão de desenvolvimento. Adicione a meta <code>check</code> ao <code>pom.xml</code> do projeto Java e rode <code>mvn verify</code>. Os relatórios ficam em <code>target/wit-check/</code>. Para chamar o núcleo a partir do Java, use a dependência <code>witcheck-core</code>.</p>
+<div class="term"><button data-copy="maven">Copiar</button><pre id="maven">&lt;build&gt;
+  &lt;plugins&gt;
+    &lt;plugin&gt;
+      &lt;groupId&gt;io.github.marcelomamorim&lt;/groupId&gt;
+      &lt;artifactId&gt;witcheck-maven-plugin&lt;/artifactId&gt;
+      &lt;version&gt;0.2.0-SNAPSHOT&lt;/version&gt;
+      &lt;executions&gt;
+        &lt;execution&gt;&lt;goals&gt;&lt;goal&gt;check&lt;/goal&gt;&lt;/goals&gt;&lt;/execution&gt;
+      &lt;/executions&gt;
+      &lt;configuration&gt;&lt;scope&gt;project&lt;/scope&gt;&lt;/configuration&gt;
+    &lt;/plugin&gt;
+  &lt;/plugins&gt;
+&lt;/build&gt;</pre></div>
+<h3>IntelliJ IDEA e VS Code</h3>
+<p>No IntelliJ, instale o ZIP construído em <code>ide/intellij</code> e abra <strong>Tools → WITCheck</strong>. No VS Code, instale o VSIX de <code>ide/vscode</code>, configure <code>witcheck.cliJar</code> e procure <strong>WITCheck</strong> na paleta. As extensões chamam o mesmo JAR executável. Faça commit das alterações locais para que elas entrem na análise.</p>
+<p><a href="https://github.com/marcelomamorim/wit-check/blob/main/docs/integracoes.md">Instalação e opções</a> · <a href="https://github.com/marcelomamorim/wit-check/blob/main/docs/publicacao.md">Publicação no Central e nos marketplaces</a></p>
+</section>
+<section id="historico">
+<h2>Explore os caminhos de exceção por commit</h2>
+<ol class="flow">
+<li><strong>Inspecione uma revisão.</strong> O <code>expaths.html</code> mostra o grafo de fluxo de controle do bytecode, com arestas normais e possíveis associações com tratadores. O <code>expaths.json</code> preserva a evidência estruturada.</li>
+<li><strong>Compare revisões.</strong> Veja quais condições o WIT inferiu em cada lado, o tipo de exceção associado e exemplos de entradas quando disponíveis.</li>
+<li><strong>Percorra o histórico.</strong> O <code>history.html</code> e o <code>history.json</code> registram caminhos adicionados ou removidos em cada comparação com o primeiro pai. A base precisa estar na mesma cadeia de primeiros pais. Cada consulta analisa até 100 commits.</li>
+<li><strong>Selecione testes para gerar.</strong> Use <code>--selection all</code> para caminhos com <code>maybe: false</code> ou <code>--selection uncovered</code> para caminhos associados a uma lacuna de alcance medida. Uma medição inconclusiva fica fora dessa segunda seleção.</li>
+</ol>
+<p>Execute os comandos em um checkout do projeto Java com o JAR da CLI em <code>WITCHECK_CLI</code>. Cada comando grava um relatório em uma pasta diferente. <code>--dry-run</code> permite inspecionar a seleção de caminhos sem consultar um modelo.</p>
+<div class="term"><button data-copy="cli">Copiar</button><pre id="cli">java -jar "$WITCHECK_CLI" --repo . --scope project --dry-run --out /tmp/wit-cfg
+java -jar "$WITCHECK_CLI" --repo . --history --base HEAD~3 --head HEAD --out /tmp/wit-historico
+java -jar "$WITCHECK_CLI" --repo . --scope project --selection uncovered --dry-run --out /tmp/wit-lacunas</pre></div>
+<p>A geração exige habilitação explícita e limites de consumo na política. O relatório <code>generation-paths.json</code> mostra a seleção. Candidatos que atendem ao nível de validação ficam em <code>validated/</code>.</p>
 </section>
 <section id="config">
 <h2>Escolha o escopo, a evidência e a entrega</h2>
