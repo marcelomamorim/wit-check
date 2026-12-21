@@ -23,6 +23,9 @@ java { toolchain { languageVersion.set(JavaLanguageVersion.of(21)) } }
 intellijPlatform {
     pluginVerification { ides { recommended() } }
     pluginConfiguration {
-        ideaVersion { sinceBuild = "243" }
+        ideaVersion {
+            sinceBuild = "243"
+            untilBuild = "262.*"
+        }
     }
 }
