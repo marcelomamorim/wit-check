@@ -70,7 +70,7 @@ Para reproduzir respostas sem API, use `--responses /pasta`, com um arquivo `<ca
 
 ## Maven e CI/CD
 
-Use o plugin no `pom.xml` para rodar com `mvn verify`. Instale os artefatos com `mvn install` no checkout confiável do WITCheck ou distribua-os no repositório Maven da equipe. Configure `witcheck.home`, `witcheck.base` e `witcheck.head` como propriedades do Maven.
+Use o plugin no `pom.xml` para rodar com `mvn verify`. Instale os artefatos com `mvn install` no checkout confiável do WITCheck ou distribua-os no repositório Maven da equipe. O artefato inclui o executor. Configure `witcheck.base` e `witcheck.head` como propriedades do Maven. Use `witcheck.home` para apontar para um checkout do WITCheck quando precisar de um ambiente local personalizado.
 
 ```xml
 <plugin>

@@ -7,7 +7,14 @@
     <dependency><groupId>org.yaml</groupId><artifactId>snakeyaml</artifactId><version>2.3</version></dependency>
     <dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version><scope>test</scope></dependency>
   </dependencies>
-  <build><plugins><plugin>
+  <build>
+  <resources><resource>
+    <directory>${project.basedir}/..</directory><targetPath>wit-runtime</targetPath>
+    <includes><include>Dockerfile</include><include>.dockerignore</include>
+      <include>scripts/bootstrap.py</include><include>scripts/worker.py</include>
+      <include>wit_check/*.py</include><include>wit_check/java/*.java</include></includes>
+  </resource></resources>
+  <plugins><plugin>
     <groupId>org.apache.maven.plugins</groupId><artifactId>maven-shade-plugin</artifactId><version>3.6.0</version>
     <executions><execution><phase>package</phase><goals><goal>shade</goal></goals><configuration>
       <createDependencyReducedPom>false</createDependencyReducedPom>
