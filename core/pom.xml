@@ -2,6 +2,8 @@
   <modelVersion>4.0.0</modelVersion>
   <parent><groupId>io.github.marcelomamorim</groupId><artifactId>witcheck-parent</artifactId><version>0.2.0-SNAPSHOT</version></parent>
   <artifactId>witcheck-core</artifactId>
+  <name>WITCheck Core</name>
+  <description>Java API and CLI for Java exception-path analysis</description>
   <dependencies>
     <dependency><groupId>com.google.code.gson</groupId><artifactId>gson</artifactId><version>2.13.2</version></dependency>
     <dependency><groupId>org.yaml</groupId><artifactId>snakeyaml</artifactId><version>2.3</version></dependency>

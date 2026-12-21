@@ -4,9 +4,66 @@
   <artifactId>witcheck-parent</artifactId>
   <packaging>pom</packaging>
   <version>0.2.0-SNAPSHOT</version>
+  <name>WITCheck</name>
+  <description>Java exception-path analysis, test coverage and optional test generation</description>
+  <url>https://marcelomamorim.github.io/wit-check/</url>
+  <licenses>
+    <license><name>MIT License</name><url>https://opensource.org/license/mit</url></license>
+  </licenses>
+  <developers>
+    <developer><id>marcelomamorim</id><name>Marcelo Amorim</name></developer>
+  </developers>
+  <scm>
+    <connection>scm:git:https://github.com/marcelomamorim/wit-check.git</connection>
+    <developerConnection>scm:git:ssh://git@github.com/marcelomamorim/wit-check.git</developerConnection>
+    <url>https://github.com/marcelomamorim/wit-check</url>
+  </scm>
   <modules><module>core</module><module>maven-plugin</module></modules>
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
+  <profiles>
+    <profile>
+      <id>central-release</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <version>3.3.1</version>
+            <executions>
+              <execution><id>release-sources</id><goals><goal>jar-no-fork</goal></goals></execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <version>3.11.2</version>
+            <executions>
+              <execution><id>release-javadoc</id><goals><goal>jar</goal></goals></execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <version>3.2.8</version>
+            <executions>
+              <execution><id>release-signatures</id><phase>verify</phase><goals><goal>sign</goal></goals></execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>0.12.0</version>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <autoPublish>false</autoPublish>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

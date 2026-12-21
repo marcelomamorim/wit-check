@@ -12,12 +12,16 @@ repositories {
 }
 
 dependencies {
-    intellijPlatform { intellijIdeaCommunity("2024.3.5") }
+    intellijPlatform {
+        intellijIdeaCommunity("2024.3.5")
+        pluginVerifier()
+    }
 }
 
 java { toolchain { languageVersion.set(JavaLanguageVersion.of(21)) } }
 
 intellijPlatform {
+    pluginVerification { ides { recommended() } }
     pluginConfiguration {
         ideaVersion { sinceBuild = "243" }
     }

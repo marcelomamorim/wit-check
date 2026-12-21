@@ -63,6 +63,4 @@ As duas integrações oferecem inspeção, comparação, histórico e geração 
 
 ## Publicação
 
-1. **Maven Central.** Registre e verifique o namespace `io.github.marcelomamorim` no Central Portal. Defina uma versão estável, acrescente metadados de projeto e configure a publicação do POM pai, do núcleo e do plugin. Inclua JARs de fontes e Javadoc, assinaturas e o artefato com classificador `cli`. Guarde o token e a chave de assinatura no ambiente ou no CI. Valide o consumo da versão antes de divulgar as coordenadas. [Guia oficial do Maven Central](https://central.sonatype.org/publish/publish-portal-maven/)
-2. **JetBrains Marketplace.** Crie a conta de publicação. Gere o ZIP com `buildPlugin`, rode o Plugin Verifier nas versões da IDE que pretende suportar e teste a instalação. Envie o ZIP e a ficha do plugin ao Marketplace. Para automatizar a publicação, configure um token exclusivo no ambiente da CI. [Guia oficial da JetBrains](https://plugins.jetbrains.com/docs/intellij/publishing-plugin.html)
-3. **Visual Studio Marketplace.** Registre o publisher e confirme que seu ID coincide com `publisher` no `package.json`. Valide o `.vsix` localmente, configure a credencial de publicação do publisher e publique o pacote com `vsce publish` ou pelo portal. [Guia oficial do VS Code](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)
+O [guia de publicação](publicacao.md) descreve a configuração das contas, o empacotamento, a validação e o envio ao Maven Central, ao JetBrains Marketplace e ao Visual Studio Marketplace.

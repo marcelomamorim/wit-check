@@ -37,7 +37,7 @@ A ação de diagnóstico roda a suíte e prepara os prompts. O PIT pode ser ativ
 
 ## Uso via Maven e nas IDEs
 
-A CLI, o plugin Maven e as extensões do IntelliJ e do VS Code usam os mesmos relatórios. O WITCheck analisa fontes Java versionadas, apresenta o grafo de fluxo de controle do bytecode e mostra os caminhos excepcionais inferidos pelo WIT. Compare duas revisões ou consulte a sequência de alterações por commit. [Instalação, relatórios e publicação](docs/integracoes.md)
+A CLI, o plugin Maven e as extensões do IntelliJ e do VS Code usam os mesmos relatórios. O WITCheck analisa fontes Java versionadas, apresenta o grafo de fluxo de controle do bytecode e mostra os caminhos excepcionais inferidos pelo WIT. Compare duas revisões ou consulte a sequência de alterações por commit. [Instalação e relatórios](docs/integracoes.md) · [Publicação nos três catálogos](docs/publicacao.md)
 
 ## Como funciona
 
