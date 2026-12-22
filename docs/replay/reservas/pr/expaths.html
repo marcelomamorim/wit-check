@@ -1,0 +1,972 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Caminhos excepcionais e CFG</title><style>:root{color-scheme:light;--ink:#12283a;--muted:#486071;--border:#cad9e4;--accent:#116359;--paper:#fff;--canvas:#eef4f7}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:clamp(16px,4vw,50px)}header{border-bottom:2px solid var(--accent);padding:8px 0 18px}
+header b{color:var(--accent);letter-spacing:.06em}h1{font-size:clamp(24px,4vw,40px);line-height:1.1;margin:.25em 0}
+h2,h3,code,pre{overflow-wrap:anywhere}h2{font-size:1.12rem;margin:0 0 12px}h3{font-size:.98rem}
+section{background:var(--paper);border:1px solid var(--border);border-radius:12px;padding:clamp(12px,3vw,24px);margin:14px 0}
+article{border-left:3px solid #8cbdb5;background:#f3f8f7;margin:10px 0;padding:9px 12px;border-radius:4px}
+article[data-change="removed"]{border-color:#c46d4e;background:#fdf4ef}
+article p,article h3{margin:.3em 0}code,pre{font-family:ui-monospace,monospace;color:#163f53}pre{white-space:pre-wrap}
+.filters,.graph-tools{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.filters label{display:grid;gap:3px}.filters label:first-child{flex:1 1 240px}
+input[type=search],select,button{font:inherit;border:1px solid #849eae;background:white;color:var(--ink);border-radius:6px;padding:6px 10px}
+button,summary{cursor:pointer}button:hover{background:#e1f1ef}a{color:#075749}details{margin:10px 0}summary{font-weight:600}
+.badge{display:inline-block;font-size:.85em;margin-right:9px;color:var(--accent)}.uncertain{color:#9a4a23}
+.viewport{max-height:440px;overflow:auto;border:1px solid var(--border);border-radius:8px;background:#f7fafc}
+.viewport svg{display:block;height:auto;max-width:none}.cfg-node{cursor:pointer}.cfg-node.throwing rect{fill:#ffebe6;stroke:#bd5a46}
+.cfg-node.active rect,.cfg-node:focus rect{stroke:var(--accent);stroke-width:3;fill:#d8f1eb}.handler path{stroke-dasharray:5 4}.hide-handlers .handler{display:none}
+.legend,.graph-note,#result-count{color:var(--muted)}table{width:100%;border-collapse:collapse}td,th{padding:5px;text-align:left;border-bottom:1px solid var(--border)}
+.graph-workspace{display:grid;grid-template-columns:minmax(0,3fr) minmax(12rem,1fr);gap:12px;margin:10px 0}
+.graph-tools label{display:inline-flex;align-items:center;gap:6px}.graph-tools button{min-width:38px}
+.viewport{height:min(64vh,560px);max-height:none;position:relative;overflow:auto;cursor:grab;touch-action:none;
+  background:#f8fbfd radial-gradient(#c4d4e1 1px,transparent 1px) 0 0/17px 17px}
+.viewport.dragging{cursor:grabbing}.viewport svg{height:revert;user-select:none}
+.graph-note{margin:0;padding:12px;border:1px solid var(--border);border-radius:8px;background:#f8fbfd;max-height:560px;overflow:auto}
+.graph-note .instructions{white-space:pre-wrap;font:12px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}
+.graph-note button{margin:0 5px 5px 0}.cfg-node rect{fill:#fff;stroke:#829fb6;stroke-width:1.5}
+.cfg-node .block-title{fill:#143249;font-size:16px;font-weight:700}.cfg-node .block-detail{fill:#466379;font-size:13px}
+.cfg-node.decision rect{fill:#e8f3ff;stroke:#547faf}.cfg-node.catching rect{fill:#fff3de;stroke:#a67221}
+.cfg-node.throwing rect{fill:#fce9e6;stroke:#ac4134}.cfg-node.active rect,.cfg-node:focus rect{stroke:#126c5d;stroke-width:3}
+.cfg-edge{fill:none;stroke:#527d9c;stroke-width:2}.cfg-edge.exception{stroke:#ab6429;stroke-dasharray:5 5}
+.arrow-normal{fill:#527d9c}.arrow-exception{fill:#ab6429}.hide-handlers .cfg-edge.exception{display:none}.dimmed{opacity:.25}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.9em}.generation{border-left:4px solid var(--accent)}
+@media(max-width:680px){.graph-workspace{grid-template-columns:1fr}.graph-note{max-height:220px}.viewport{height:56vh}}
+
+/* Main report workspace. The history report continues to use the shared styles above. */
+:root { --canvas:#f4f7f8; --ink:#152b34; --accent:#17634e; --muted:#4c6269; --border:#d2dfe1; }
+[hidden] { display:none!important; }
+:focus-visible { outline:3px solid #b86e18; outline-offset:3px; }
+main:has([data-explorer]) { max-width:1536px; padding:clamp(12px,2.5vw,36px); }
+header h1 { font-size:clamp(24px,3vw,37px); letter-spacing:-.04em; }
+.summary-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px; padding:13px 0 18px; }
+.summary-bar p { margin:0; color:var(--muted); }
+.summary-bar a { margin-left:auto; font-weight:650; }
+.summary-bar a + a { margin-left:0; }
+.summary-bar code { padding:2px 5px; border-radius:4px; background:#e6eeed; }
+.report-layout { display:grid; grid-template-columns:minmax(160px,218px) minmax(0,1fr); gap:14px; align-items:start; }
+.method-sidebar, .method-panel { background:#fff; border:1px solid var(--border); border-radius:10px; }
+.method-sidebar { padding:12px; position:sticky; top:10px; }
+.search-label { font-weight:750; display:block; margin-bottom:6px; }
+.method-sidebar input { max-width:100%; width:100%; font-size:13px; padding:7px; }
+.method-sidebar #result-count { margin:6px 0; font-size:12px; }
+.method-list { display:grid; gap:3px; max-height:62vh; overflow:auto; }
+.method-list a { padding:8px; border-radius:6px; text-decoration:none; color:var(--ink); overflow-wrap:anywhere; }
+.method-list a small { display:block; color:var(--muted); }
+.method-list a:hover, .method-list a[aria-current="location"] { background:#e4f2ed; color:#154e3c; }
+.work-area { min-width:0; }
+.method-panel { padding:clamp(12px,1.8vw,22px); margin:0; }
+.method-header h2 { margin:0; line-height:1.25; font-size:clamp(19px,2.2vw,27px); letter-spacing:-.03em; }
+.method-header code { font-size:12px; }
+.method-changes { margin:10px 0; padding:6px 8px; background:#f5f8f8; border-radius:5px; }
+.revision-bar { display:flex; gap:4px; margin:13px 0; padding-bottom:7px; border-bottom:1px solid var(--border); }
+.revision-bar button { background:white; border-color:transparent; font-weight:650; padding:4px 10px; }
+.revision-bar button[aria-pressed="true"] { background:#e4f2ed; border-color:#a8c9bd; color:#145441; }
+.version { display:grid; grid-template-columns:minmax(180px,290px) minmax(0,1fr); gap:16px; }
+.version h3 { margin:0 0 9px; font-size:14px; }
+.path-list h3 span { font-size:11px; background:#ecf2f3; border-radius:20px; padding:2px 7px; margin-left:4px; }
+.path-card { border:1px solid var(--border); padding:9px; margin:0 0 8px; background:#fff; border-radius:7px; }
+.path-card button { width:100%; padding:0; border:none; text-align:left; background:transparent; border-radius:2px; }
+.path-card:has(button[aria-pressed="true"]) { border-color:#3b8b72; background:#eef8f4; box-shadow:inset 3px 0 #3b8b72; }
+.path-card:hover { border-color:#7ba99a; }
+.exception-type { display:block; overflow-wrap:anywhere; font-size:13px; }
+.condition { display:block; margin:4px 0; font-size:12px; font-weight:580; }
+.path-jump { color:var(--accent); font-size:12px; display:flex; justify-content:space-between; }
+.path-card details { margin:5px 0 0; font-size:12px; }
+.path-card pre { margin:5px 0 0; }
+.path-card .badge { border-radius:10px; font-size:11px; background:#e7f3ee; padding:1px 6px; margin:4px 4px 0 0; }
+.path-card .coverage-false { background:#fff0dd; color:#854318; }
+.path-card .coverage-, .path-card .uncertain { background:#e9eef0; color:#4a6068; }
+.flow { min-width:0; margin:0; }
+.graph-tools { font-size:12px; gap:6px; align-items:center; }
+.graph-tools label { gap:4px; }.graph-tools select { max-width:100%; }
+.graph-tools input, .graph-tools select, .graph-tools button { font-size:12px; padding:3px 6px; }
+.graph-tools button { min-width:28px; }.zoom-value { min-width:34px; color:var(--muted); }
+.graph-workspace { display:block; }
+.viewport { height:clamp(320px,45vh,470px); touch-action:pan-y; }
+.viewport svg { margin-inline:auto; }
+.graph-note { margin-top:9px; max-height:170px; font-size:13px; }
+.graph-note strong { color:var(--ink); }
+.legend { font-size:12px; margin:8px 0; gap:4px 12px; }
+.empty-methods { padding:14px; border:1px dashed var(--border); border-radius:8px; margin:0; }
+.generation { margin-top:20px; }
+@media(max-width:1000px) {
+  .report-layout { grid-template-columns:165px minmax(0,1fr); }
+  .version { grid-template-columns:minmax(146px,200px) minmax(0,1fr); gap:10px; }
+}
+@media(max-width:760px) {
+  .report-layout,.version { display:block; }
+  .method-sidebar { position:static; margin-bottom:10px; }
+  .method-list { max-height:150px; }
+  .flow { margin-top:13px; scroll-margin-top:10px; }
+  .viewport { height:55vh; }
+}
+
+.cfg-node.dimmed { opacity:.60; }
+.cfg-edge.route { stroke:#177d62; stroke-width:4; }
+.cfg-node.route-node:not(.active) rect { stroke:#3a987d; stroke-width:2; }
+.route-caption { color:#1f694f; font-weight:700; margin:0 0 6px; }
+</style><main><header><b>WITCheck</b><h1>Caminhos excepcionais e CFG</h1></header><div class="summary-bar"><p><strong>1</strong> método analisado</p><p>Base <code title="e77dc8a991782b6adf50cea2fc48d980247ea674">e77dc8a99178</code></p><p>Revisão <code title="fcb7b3a2be42bbeb61bd8184d4788533d6804907">fcb7b3a2be42</code></p><a href="index.html">← Exemplo completo do PR #12</a><a href="expaths.json">Exportar JSON</a><a href="#generation">Geração de testes</a></div><div class="report-layout" data-explorer><aside class="method-sidebar">
+  <label class="search-label" for="search">Métodos</label>
+  <input id="search" type="search" placeholder="Método, tipo ou condição">
+  <p id="result-count" aria-live="polite"></p>
+  <nav aria-label="Métodos do relatório" class="method-list">
+<a href="#method-0" data-method-link><strong>confirmar(int, int)</strong><small>demo.Reserva · 3 caminho(s)</small></a></nav></aside><div class="work-area"><p class="empty-methods" hidden>Nenhum método corresponde à pesquisa.</p><section class="method-panel" data-method id="method-0"><div class="method-header"><h2>confirmar(int, int)</h2><code>demo.Reserva#confirmar(II)I</code></div><details class="method-changes"><summary>Mudanças inferidas · 2</summary><article data-change="added"><span class="badge">Adicionado</span><p><strong>IllegalArgumentException</strong> quando <code>vagas &gt; 4</code></p><span class="badge">Linha 9</span><details><summary>Exemplos de entrada inferidos</summary><pre>[vagas0 = 5]
+[vagas0 = 6]
+[vagas0 = 7]
+[vagas0 = 8]
+[vagas0 = 9]
+[vagas0 = 10]
+[vagas0 = 11]
+[vagas0 = 12]
+[vagas0 = 13]
+[vagas0 = 14]
+</pre></details></article><article data-change="added"><span class="badge">Adicionado</span><p><strong>IllegalStateException</strong> quando <code>vagas &lt;= 4 &amp;&amp; vagas &gt; 0 &amp;&amp; disponiveis &lt; vagas</code></p><span class="badge">Linha 12</span><details><summary>Exemplos de entrada inferidos</summary><pre>[disponiveis0 = 0, vagas0 = 1]
+[disponiveis0 = -1, vagas0 = 2]
+[disponiveis0 = -2, vagas0 = 1]
+[disponiveis0 = -3, vagas0 = 1]
+[disponiveis0 = -4, vagas0 = 1]
+[disponiveis0 = -5, vagas0 = 1]
+[disponiveis0 = -6, vagas0 = 1]
+[disponiveis0 = -7, vagas0 = 1]
+[disponiveis0 = -8, vagas0 = 1]
+[disponiveis0 = -9, vagas0 = 1]
+</pre></details></article></details><div class="revision-bar" role="group" aria-label="Revisões disponíveis"><button type="button" data-revision-target="before">Antes</button><button type="button" data-revision-target="after">Depois</button></div><div class="version" data-revision="before"><div class="path-list"><h3>Caminhos excepcionais <span>1</span></h3><article class="path-card"><button type="button" data-highlight="6" aria-label="Localizar lançamento no grafo, linha 6"><strong class="exception-type">IllegalArgumentException</strong><code class="condition">vagas &lt;= 0</code><span class="path-jump">Linha 6 <span aria-hidden="true">→</span></span></button><details><summary>Exemplos de entrada</summary><pre>[vagas0 = 0]
+[vagas0 = -1]
+[vagas0 = -2]
+[vagas0 = -3]
+[vagas0 = -4]
+[vagas0 = -5]
+[vagas0 = -6]
+[vagas0 = -7]
+[vagas0 = -8]
+[vagas0 = -9]
+</pre></details></article></div><div class="flow"><h3>Fluxo de controle</h3><div class="graph-tools">
+  <label>Visualização <select class="graph-mode">
+    <option value="blocks">Blocos e decisões</option>
+    <option value="instructions">Instruções de bytecode</option>
+  </select></label>
+  <button type="button" data-zoom="in" aria-label="Ampliar grafo">+</button>
+  <button type="button" data-zoom="out" aria-label="Reduzir grafo">−</button>
+  <output class="zoom-value" aria-label=" zoom"></output>
+  <button type="button" data-zoom="reset">Enquadrar</button>
+  <label><input type="checkbox" data-handlers> Tratadores possíveis</label>
+</div>
+<div class="graph-workspace">
+  <div class="viewport" tabindex="0" aria-label="Área rolável do grafo"></div>
+  <aside class="graph-note" aria-live="polite">Clique em uma condição ou em um bloco para ver suas instruções e sucessores.</aside>
+</div>
+<p class="legend"><span>Azul · fluxo normal</span><span>Laranja tracejado · tratador possível</span><span>Vermelho · lançamento explícito</span></p>
+<script class="cfg-data" type="application/json">[
+  {
+    "id": 0,
+    "line": 5,
+    "opcode": 21,
+    "next": [
+      1
+    ],
+    "possible_handlers": [],
+    "tags": [
+      "ENTRY"
+    ],
+    "existing": true
+  },
+  {
+    "id": 1,
+    "line": 5,
+    "opcode": 157,
+    "next": [
+      2,
+      7
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 2,
+    "line": 6,
+    "opcode": 187,
+    "next": [
+      3
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 3,
+    "line": 6,
+    "opcode": 89,
+    "next": [
+      4
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 4,
+    "line": 6,
+    "opcode": 18,
+    "next": [
+      5
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 5,
+    "line": 6,
+    "opcode": 183,
+    "next": [
+      6
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 6,
+    "line": 6,
+    "opcode": 191,
+    "next": [],
+    "possible_handlers": [],
+    "tags": [
+      "ATHROW"
+    ],
+    "existing": true
+  },
+  {
+    "id": 7,
+    "line": 8,
+    "opcode": 21,
+    "next": [
+      8
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 8,
+    "line": 8,
+    "opcode": 21,
+    "next": [
+      9
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 9,
+    "line": 8,
+    "opcode": 100,
+    "next": [
+      10
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 10,
+    "line": 8,
+    "opcode": 172,
+    "next": [],
+    "possible_handlers": [],
+    "tags": []
+  }
+]</script><details><summary>Tabela de instruções e arestas</summary><table><thead><tr><th>Nó</th><th>Linha</th><th>Sucessores</th><th>Tratadores possíveis</th></tr></thead><tbody><tr><td>0</td><td>5</td><td>[1]</td><td>[]</td></tr><tr><td>1</td><td>5</td><td>[2,7]</td><td>[]</td></tr><tr><td>2</td><td>6</td><td>[3]</td><td>[]</td></tr><tr><td>3</td><td>6</td><td>[4]</td><td>[]</td></tr><tr><td>4</td><td>6</td><td>[5]</td><td>[]</td></tr><tr><td>5</td><td>6</td><td>[6]</td><td>[]</td></tr><tr><td>6</td><td>6</td><td>[]</td><td>[]</td></tr><tr><td>7</td><td>8</td><td>[8]</td><td>[]</td></tr><tr><td>8</td><td>8</td><td>[9]</td><td>[]</td></tr><tr><td>9</td><td>8</td><td>[10]</td><td>[]</td></tr><tr><td>10</td><td>8</td><td>[]</td><td>[]</td></tr></tbody></table></details></div></div><div class="version" data-revision="after"><div class="path-list"><h3>Caminhos excepcionais <span>3</span></h3><article class="path-card"><button type="button" data-highlight="6" aria-label="Localizar lançamento no grafo, linha 6"><strong class="exception-type">IllegalArgumentException</strong><code class="condition">vagas &lt;= 0</code><span class="path-jump">Linha 6 <span aria-hidden="true">→</span></span></button><span class="badge coverage-true">Atingido pela suíte</span><details><summary>Exemplos de entrada</summary><pre>[vagas0 = 0]
+[vagas0 = -1]
+[vagas0 = -2]
+[vagas0 = -3]
+[vagas0 = -4]
+[vagas0 = -5]
+[vagas0 = -6]
+[vagas0 = -7]
+[vagas0 = -8]
+[vagas0 = -9]
+</pre></details></article><article class="path-card"><button type="button" data-highlight="9" aria-label="Localizar lançamento no grafo, linha 9"><strong class="exception-type">IllegalArgumentException</strong><code class="condition">vagas &gt; 4</code><span class="path-jump">Linha 9 <span aria-hidden="true">→</span></span></button><span class="badge coverage-false">Lacuna medida</span><span class="badge">Oráculo reconhecido</span><details><summary>Exemplos de entrada</summary><pre>[vagas0 = 5]
+[vagas0 = 6]
+[vagas0 = 7]
+[vagas0 = 8]
+[vagas0 = 9]
+[vagas0 = 10]
+[vagas0 = 11]
+[vagas0 = 12]
+[vagas0 = 13]
+[vagas0 = 14]
+</pre></details></article><article class="path-card"><button type="button" data-highlight="12" aria-label="Localizar lançamento no grafo, linha 12"><strong class="exception-type">IllegalStateException</strong><code class="condition">vagas &lt;= 4 &amp;&amp; vagas &gt; 0 &amp;&amp; disponiveis &lt; vagas</code><span class="path-jump">Linha 12 <span aria-hidden="true">→</span></span></button><span class="badge coverage-false">Lacuna medida</span><span class="badge">Oráculo reconhecido</span><details><summary>Exemplos de entrada</summary><pre>[disponiveis0 = 0, vagas0 = 1]
+[disponiveis0 = -1, vagas0 = 2]
+[disponiveis0 = -2, vagas0 = 1]
+[disponiveis0 = -3, vagas0 = 1]
+[disponiveis0 = -4, vagas0 = 1]
+[disponiveis0 = -5, vagas0 = 1]
+[disponiveis0 = -6, vagas0 = 1]
+[disponiveis0 = -7, vagas0 = 1]
+[disponiveis0 = -8, vagas0 = 1]
+[disponiveis0 = -9, vagas0 = 1]
+</pre></details></article></div><div class="flow"><h3>Fluxo de controle</h3><div class="graph-tools">
+  <label>Visualização <select class="graph-mode">
+    <option value="blocks">Blocos e decisões</option>
+    <option value="instructions">Instruções de bytecode</option>
+  </select></label>
+  <button type="button" data-zoom="in" aria-label="Ampliar grafo">+</button>
+  <button type="button" data-zoom="out" aria-label="Reduzir grafo">−</button>
+  <output class="zoom-value" aria-label=" zoom"></output>
+  <button type="button" data-zoom="reset">Enquadrar</button>
+  <label><input type="checkbox" data-handlers> Tratadores possíveis</label>
+</div>
+<div class="graph-workspace">
+  <div class="viewport" tabindex="0" aria-label="Área rolável do grafo"></div>
+  <aside class="graph-note" aria-live="polite">Clique em uma condição ou em um bloco para ver suas instruções e sucessores.</aside>
+</div>
+<p class="legend"><span>Azul · fluxo normal</span><span>Laranja tracejado · tratador possível</span><span>Vermelho · lançamento explícito</span></p>
+<script class="cfg-data" type="application/json">[
+  {
+    "id": 0,
+    "line": 5,
+    "opcode": 21,
+    "next": [
+      1
+    ],
+    "possible_handlers": [],
+    "tags": [
+      "ENTRY"
+    ],
+    "existing": true
+  },
+  {
+    "id": 1,
+    "line": 5,
+    "opcode": 157,
+    "next": [
+      2,
+      7
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 2,
+    "line": 6,
+    "opcode": 187,
+    "next": [
+      3
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 3,
+    "line": 6,
+    "opcode": 89,
+    "next": [
+      4
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 4,
+    "line": 6,
+    "opcode": 18,
+    "next": [
+      5
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 5,
+    "line": 6,
+    "opcode": 183,
+    "next": [
+      6
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 6,
+    "line": 6,
+    "opcode": 191,
+    "next": [],
+    "possible_handlers": [],
+    "tags": [
+      "ATHROW"
+    ],
+    "existing": true,
+    "generated": false
+  },
+  {
+    "id": 7,
+    "line": 8,
+    "opcode": 21,
+    "next": [
+      8
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 8,
+    "line": 8,
+    "opcode": 7,
+    "next": [
+      9
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 9,
+    "line": 8,
+    "opcode": 164,
+    "next": [
+      10,
+      15
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 10,
+    "line": 9,
+    "opcode": 187,
+    "next": [
+      11
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 11,
+    "line": 9,
+    "opcode": 89,
+    "next": [
+      12
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 12,
+    "line": 9,
+    "opcode": 18,
+    "next": [
+      13
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 13,
+    "line": 9,
+    "opcode": 183,
+    "next": [
+      14
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 14,
+    "line": 9,
+    "opcode": 191,
+    "next": [],
+    "possible_handlers": [],
+    "tags": [
+      "ATHROW"
+    ],
+    "existing": false,
+    "generated": true
+  },
+  {
+    "id": 15,
+    "line": 11,
+    "opcode": 21,
+    "next": [
+      16
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 16,
+    "line": 11,
+    "opcode": 21,
+    "next": [
+      17
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 17,
+    "line": 11,
+    "opcode": 164,
+    "next": [
+      18,
+      23
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 18,
+    "line": 12,
+    "opcode": 187,
+    "next": [
+      19
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 19,
+    "line": 12,
+    "opcode": 89,
+    "next": [
+      20
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 20,
+    "line": 12,
+    "opcode": 18,
+    "next": [
+      21
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 21,
+    "line": 12,
+    "opcode": 183,
+    "next": [
+      22
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 22,
+    "line": 12,
+    "opcode": 191,
+    "next": [],
+    "possible_handlers": [],
+    "tags": [
+      "ATHROW"
+    ],
+    "existing": false,
+    "generated": true
+  },
+  {
+    "id": 23,
+    "line": 14,
+    "opcode": 21,
+    "next": [
+      24
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 24,
+    "line": 14,
+    "opcode": 21,
+    "next": [
+      25
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 25,
+    "line": 14,
+    "opcode": 100,
+    "next": [
+      26
+    ],
+    "possible_handlers": [],
+    "tags": []
+  },
+  {
+    "id": 26,
+    "line": 14,
+    "opcode": 172,
+    "next": [],
+    "possible_handlers": [],
+    "tags": []
+  }
+]</script><details><summary>Tabela de instruções e arestas</summary><table><thead><tr><th>Nó</th><th>Linha</th><th>Sucessores</th><th>Tratadores possíveis</th></tr></thead><tbody><tr><td>0</td><td>5</td><td>[1]</td><td>[]</td></tr><tr><td>1</td><td>5</td><td>[2,7]</td><td>[]</td></tr><tr><td>2</td><td>6</td><td>[3]</td><td>[]</td></tr><tr><td>3</td><td>6</td><td>[4]</td><td>[]</td></tr><tr><td>4</td><td>6</td><td>[5]</td><td>[]</td></tr><tr><td>5</td><td>6</td><td>[6]</td><td>[]</td></tr><tr><td>6</td><td>6</td><td>[]</td><td>[]</td></tr><tr><td>7</td><td>8</td><td>[8]</td><td>[]</td></tr><tr><td>8</td><td>8</td><td>[9]</td><td>[]</td></tr><tr><td>9</td><td>8</td><td>[10,15]</td><td>[]</td></tr><tr><td>10</td><td>9</td><td>[11]</td><td>[]</td></tr><tr><td>11</td><td>9</td><td>[12]</td><td>[]</td></tr><tr><td>12</td><td>9</td><td>[13]</td><td>[]</td></tr><tr><td>13</td><td>9</td><td>[14]</td><td>[]</td></tr><tr><td>14</td><td>9</td><td>[]</td><td>[]</td></tr><tr><td>15</td><td>11</td><td>[16]</td><td>[]</td></tr><tr><td>16</td><td>11</td><td>[17]</td><td>[]</td></tr><tr><td>17</td><td>11</td><td>[18,23]</td><td>[]</td></tr><tr><td>18</td><td>12</td><td>[19]</td><td>[]</td></tr><tr><td>19</td><td>12</td><td>[20]</td><td>[]</td></tr><tr><td>20</td><td>12</td><td>[21]</td><td>[]</td></tr><tr><td>21</td><td>12</td><td>[22]</td><td>[]</td></tr><tr><td>22</td><td>12</td><td>[]</td><td>[]</td></tr><tr><td>23</td><td>14</td><td>[24]</td><td>[]</td></tr><tr><td>24</td><td>14</td><td>[25]</td><td>[]</td></tr><tr><td>25</td><td>14</td><td>[26]</td><td>[]</td></tr><tr><td>26</td><td>14</td><td>[]</td><td>[]</td></tr></tbody></table></details></div></div></section></div></div><section id="generation" class="generation"><h2>Geração de testes</h2><p>Testes validados disponíveis.</p><p>Métodos elegíveis: 1 · Respostas recebidas: 1 · Chamadas bloqueadas: 0</p><a href="generation.json">Diagnóstico por método em JSON</a><p><a download href="validated/src/test/java/demo/Wit458017935a186167140eTest.java">Wit458017935a186167140eTest.java</a></p><details><summary>Resultados dos candidatos</summary><ul><li>demo.Reserva#confirmar(II)I · Validado</li></ul></details></section></main><script>const query = document.querySelector('#search');
+const change = document.querySelector('#change');
+const items = [...document.querySelectorAll('[data-item]')];
+const groups = [...document.querySelectorAll('[data-group]')];
+
+function filter() {
+  const terms = query.value.normalize('NFC').toLocaleLowerCase().trim().split(/\s+/);
+  let count = 0;
+  for (const item of items) {
+    const text = (item.textContent + ' ' + (item.dataset.commit || '')).normalize('NFC').toLocaleLowerCase();
+    item.hidden = !terms.every(term => text.includes(term)) || Boolean(change?.value && change.value !== item.dataset.change);
+    if (!item.hidden) count++;
+  }
+  for (const group of groups) {
+    group.hidden = Boolean((query.value.trim() || change?.value) && !group.querySelector('[data-item]:not([hidden])'));
+  }
+  document.querySelector('#result-count').textContent = count + ' de ' + items.length + ' resultados';
+}
+const explorer = document.querySelector('[data-explorer]');
+if (!explorer) {
+  query?.addEventListener('input', filter);
+  change?.addEventListener('change', filter);
+  if (query) filter();
+}
+
+function setupMethods() {
+  if (!explorer) return;
+  const methods = [...explorer.querySelectorAll('[data-method]')];
+  const links = [...explorer.querySelectorAll('[data-method-link]')];
+  const empty = explorer.querySelector('.empty-methods');
+  const index = methods.map(panel => [...panel.querySelectorAll('.method-header, .path-card')]
+    .map(element => element.textContent).join(' ').normalize('NFC').toLocaleLowerCase());
+  let selected = -1;
+
+  function revision(panel, requested) {
+    const revisions = [...panel.querySelectorAll('[data-revision]')];
+    const current = revisions.find(item => item.dataset.revision === requested) ||
+      revisions.find(item => item.dataset.revision === 'after') || revisions[0];
+    if (!current) return;
+    for (const item of revisions) item.hidden = item !== current;
+    for (const button of panel.querySelectorAll('[data-revision-target]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.revisionTarget === current.dataset.revision));
+    }
+    panel.dataset.selectedRevision = current.dataset.revision;
+    current.querySelector('.flow')?.dispatchEvent(new Event('graph-visible'));
+  }
+
+  function activate(position) {
+    selected = position;
+    methods.forEach((panel, i) => { panel.hidden = i !== position; });
+    links.forEach((link, i) => {
+      if (i === position) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+    if (position >= 0) revision(methods[position], methods[position].dataset.selectedRevision);
+  }
+
+  function filterMethods(preferred) {
+    const terms = query.value.normalize('NFC').toLocaleLowerCase().trim().split(/\s+/);
+    const matching = index.flatMap((text, i) => terms.every(term => text.includes(term)) ? [i] : []);
+    const visible = new Set(matching);
+    links.forEach((link, i) => { link.hidden = !visible.has(i); });
+    document.querySelector('#result-count').textContent = matching.length + ' de ' + methods.length;
+    empty.hidden = matching.length > 0 || methods.length === 0;
+    activate(matching.includes(preferred) ? preferred : (matching[0] ?? -1));
+  }
+
+  for (const [position, link] of links.entries()) {
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      activate(position);
+      history.replaceState(null, '', link.hash);
+      if (matchMedia('(max-width: 760px)').matches) {
+        methods[position].scrollIntoView({block: 'start'});
+      }
+    });
+    for (const button of methods[position].querySelectorAll('[data-revision-target]')) {
+      button.addEventListener('click', () => revision(methods[position], button.dataset.revisionTarget));
+    }
+  }
+  query.addEventListener('input', () => filterMethods(selected));
+  filterMethods(methods.findIndex(panel => '#' + panel.id === location.hash));
+}
+
+const ns = 'http://www.w3.org/2000/svg';
+
+function svgElement(name, attrs, text) {
+  const element = document.createElementNS(ns, name);
+  for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, value);
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function blocksOf(instructions, individual) {
+  const incoming = new Map();
+  for (const instruction of instructions) {
+    for (const next of instruction.next) incoming.set(next, (incoming.get(next) || 0) + 1);
+  }
+  const blocks = [];
+  for (const instruction of instructions) {
+    const block = blocks.at(-1);
+    const prior = block?.nodes.at(-1);
+    const extend = !individual && prior && prior.id + 1 === instruction.id &&
+      prior.next.length === 1 && prior.next[0] === instruction.id && incoming.get(instruction.id) === 1 &&
+      !instruction.tags.includes('HANDLER') && !instruction.tags.includes('ENTRY') &&
+      prior.possible_handlers.join() === instruction.possible_handlers.join();
+    if (extend) block.nodes.push(instruction);
+    else blocks.push({id: instruction.id, nodes: [instruction], normal: [], handlers: [], rank: 0});
+  }
+  const byInstruction = new Map(blocks.flatMap(block => block.nodes.map(node => [node.id, block])));
+  for (const block of blocks) {
+    const last = block.nodes.at(-1);
+    block.normal = [...new Set(last.next.map(id => byInstruction.get(id)).filter(Boolean))];
+    block.handlers = [...new Set(block.nodes.flatMap(node =>
+      node.possible_handlers.map(id => byInstruction.get(id)).filter(Boolean)))];
+    for (const dest of block.normal) {
+      if (dest.id > block.id) dest.rank = Math.max(dest.rank, block.rank + 1);
+    }
+    for (const dest of block.handlers) {
+      if (dest.id > block.id) dest.rank = Math.max(dest.rank, block.rank + 1);
+    }
+  }
+  return blocks;
+}
+
+function installGraph(flow, index) {
+  const pane = flow.querySelector('.viewport');
+  if (!pane) return;
+  const data = JSON.parse(flow.querySelector('.cfg-data').textContent);
+  const note = flow.querySelector('.graph-note');
+  const mode = flow.querySelector('.graph-mode');
+  const handlers = flow.querySelector('[data-handlers]');
+  const id = 'cfg-arrow-' + index;
+  const zoomValue = flow.querySelector('.zoom-value');
+  let frame, blocks, cards, edges, width, height, zoom, selected, routeTarget;
+  const clear = () => { selected = undefined; routeTarget = undefined; };
+
+  function scale(value) {
+    zoom = Math.max(.25, Math.min(2.5, value));
+    frame.setAttribute('width', width * zoom);
+    frame.setAttribute('height', height * zoom);
+    if (zoomValue) zoomValue.textContent = Math.round(zoom * 100) + '%';
+  }
+
+  function fit() {
+    scale(Math.min(1, (pane.clientWidth - 8) / width, Math.max(.65, (pane.clientHeight - 8) / height)));
+    pane.scrollTo(0, 0);
+  }
+
+  function route(from, to, exceptional) {
+    const a = from.x + 94, b = to.x + 94;
+    const bottom = from.y + 68, top = to.y;
+    if (!exceptional && top > bottom) {
+      const mid = (top + bottom) / 2;
+      return 'M ' + a + ' ' + bottom + ' C ' + a + ' ' + mid + ' ' + b + ' ' + mid + ' ' + b + ' ' + top;
+    }
+    const gutter = exceptional ? width - 22 - from.id % 5 * 7 : 25 + from.id % 5 * 7;
+    const x1 = exceptional ? from.x + 188 : from.x;
+    const x2 = exceptional ? to.x + 188 : to.x;
+    const y1 = from.y + 42, y2 = to.y + 24;
+    return 'M ' + x1 + ' ' + y1 + ' H ' + gutter + ' V ' + y2 + ' H ' + x2;
+  }
+
+  function showDetails(block) {
+    const title = document.createElement('strong');
+    title.textContent = 'Bloco B' + block.id;
+    const detail = document.createElement('p');
+    detail.textContent = block.nodes.map(node =>
+      '#' + node.id + ' · linha ' + (node.line > 0 ? node.line : '—') + ' · opcode ' + node.opcode +
+        (node.tags.length ? ' · ' + node.tags.join(', ') : '')).join('\n');
+    detail.className = 'instructions';
+    note.replaceChildren(title, detail);
+    for (const [label, successors] of [['Fluxo normal', block.normal], ['Tratadores possíveis', block.handlers]]) {
+      if (successors.length === 0) continue;
+      const name = document.createElement('p');
+      name.textContent = label;
+      note.append(name);
+      for (const successor of successors) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'B' + successor.id;
+        button.addEventListener('click', () => highlight([successor], true));
+        note.append(button);
+      }
+    }
+  }
+
+  function pathFromEntry(target) {
+    const entry = blocks.find(block => block.nodes.some(node => node.tags.includes('ENTRY'))) || blocks[0];
+    const previous = new Map([[entry, null]]);
+    const queue = [entry];
+    for (let i = 0; i < queue.length && !previous.has(target); i++) {
+      for (const successor of queue[i].normal) {
+        if (previous.has(successor)) continue;
+        previous.set(successor, queue[i]);
+        queue.push(successor);
+      }
+    }
+    if (!previous.has(target)) return [];
+    const path = [];
+    for (let node = target; node; node = previous.get(node)) path.push(node);
+    return path.reverse();
+  }
+
+  function highlight(found, scroll = false, route = false) {
+    selected = found;
+    routeTarget = route && found.length === 1 ? found[0] : undefined;
+    const chain = routeTarget ? pathFromEntry(routeTarget) : [];
+    const pair = new Map(chain.slice(1).map((block, i) => [block, chain[i]]));
+    const visible = new Set([...found, ...chain]);
+    for (const edge of edges) {
+      const onPath = !edge.exceptional && pair.get(edge.to) === edge.from;
+      const isNearby = found.includes(edge.from) || found.includes(edge.to);
+      edge.element.classList.toggle('route', onPath);
+      edge.element.classList.toggle('dimmed', found.length > 0 && !isNearby && !onPath);
+      if (isNearby && (!edge.exceptional || handlers.checked)) {
+        visible.add(edge.from);
+        visible.add(edge.to);
+      }
+    }
+    for (const [block, node] of cards) {
+      node.classList.toggle('active', found.includes(block));
+      node.classList.toggle('route-node', chain.includes(block));
+      node.classList.toggle('dimmed', found.length > 0 && !visible.has(block));
+    }
+    if (found.length) {
+      showDetails(found[0]);
+      if (chain.length > 0) {
+        const caption = document.createElement('p');
+        caption.className = 'route-caption';
+        caption.textContent = 'Rota estrutural desde a entrada · ' + chain.length + ' bloco(s). O alcance é medido separadamente.';
+        note.prepend(caption);
+      }
+      if (scroll) {
+        const block = found[0];
+        pane.scrollTo(Math.max(0, (block.x + 94) * zoom - pane.clientWidth / 2),
+          Math.max(0, block.y * zoom - 35));
+      }
+    } else {
+      note.textContent = 'Selecione um bloco para ver suas instruções e navegar pelos sucessores.';
+    }
+  }
+
+  function render() {
+    blocks = blocksOf(data, mode.value === 'instructions');
+    cards = new Map();
+    edges = [];
+    clear();
+    const ranks = new Map();
+    for (const block of blocks) {
+      if (!ranks.has(block.rank)) ranks.set(block.rank, []);
+      ranks.get(block.rank).push(block);
+    }
+    width = Math.max(360, ...[...ranks.values()].map(row => row.length * 222 + 116));
+    height = Math.max(200, ...blocks.map(block => block.rank * 112 + 116));
+    for (const [rank, row] of ranks) {
+      for (const [i, block] of row.entries()) {
+        block.x = (width - (row.length * 222 - 34)) / 2 + i * 222;
+        block.y = 24 + 112 * rank;
+      }
+    }
+    frame = svgElement('svg', {viewBox: '0 0 ' + width + ' ' + height, 'aria-label': 'Grafo de fluxo de controle'});
+    const defs = svgElement('defs', {});
+    for (const style of ['normal', 'exception']) {
+      const marker = svgElement('marker', {id: id + '-' + style, viewBox: '0 0 10 10',
+        refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto'});
+      marker.append(svgElement('path', {d: 'M 0 0 L 10 5 L 0 10 Z', class: 'arrow-' + style}));
+      defs.append(marker);
+    }
+    frame.append(defs);
+    for (const block of blocks) {
+      for (const [style, successors] of [['normal', block.normal], ['exception', block.handlers]]) {
+        for (const to of successors) {
+          const exceptional = style === 'exception';
+          const element = svgElement('path', {class: 'cfg-edge ' + style,
+            d: route(block, to, exceptional), 'marker-end': 'url(#' + id + '-' + style + ')'});
+          edges.push({from: block, to, element, exceptional});
+          frame.append(element);
+        }
+      }
+    }
+    for (const block of blocks) {
+      const ending = block.nodes.at(-1);
+      const tags = block.nodes.flatMap(node => node.tags);
+      const kind = tags.includes('ATHROW') ? 'Lançamento' :
+        tags.includes('HANDLER') ? 'Tratador' : block.normal.length > 1 ? 'Decisão' :
+        tags.includes('ENTRY') ? 'Entrada' : block.normal.length === 0 ? 'Saída' : 'Fluxo';
+      const lines = [...new Set(block.nodes.map(node => node.line).filter(line => line > 0))];
+      const range = lines.length === 0 ? 'sem linha' : lines.length === 1 ? 'linha ' + lines[0] :
+        'linhas ' + Math.min(...lines) + '–' + Math.max(...lines);
+      const title = 'B' + block.id + '  ' + kind;
+      const group = svgElement('g', {class: 'cfg-node ' + (kind === 'Lançamento' ? 'throwing' :
+        kind === 'Decisão' ? 'decision' : kind === 'Tratador' ? 'catching' : ''),
+        role: 'button', tabindex: 0, 'aria-label': title + ', ' + range,
+        transform: 'translate(' + block.x + ',' + block.y + ')'});
+      group.append(svgElement('rect', {width: 188, height: 68, rx: 9}),
+        svgElement('text', {x: 14, y: 26, class: 'block-title'}, title),
+        svgElement('text', {x: 14, y: 49, class: 'block-detail'}, range + ' · ' +
+          (mode.value === 'instructions' ? 'opcode ' + ending.opcode : block.nodes.length + ' instr.')));
+      group.addEventListener('click', () => highlight([block]));
+      group.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          highlight([block]);
+        }
+      });
+      frame.append(group);
+      cards.set(block, group);
+    }
+    pane.replaceChildren(frame);
+    pane.classList.toggle('hide-handlers', !handlers.checked);
+    fit();
+    highlight([]);
+  }
+
+  flow.addEventListener('graph-visible', () => { if (!frame) render(); });
+  mode.addEventListener('change', render);
+  handlers.addEventListener('change', () => {
+    pane.classList.toggle('hide-handlers', !handlers.checked);
+    highlight(selected || [], false, Boolean(routeTarget));
+  });
+  for (const button of flow.querySelectorAll('[data-zoom]')) {
+    button.addEventListener('click', () => {
+      if (button.dataset.zoom === 'reset') {
+        fit();
+        highlight([]);
+        for (const trigger of flow.closest('.version').querySelectorAll('[data-highlight]')) {
+          trigger.setAttribute('aria-pressed', 'false');
+        }
+      } else {
+        const x = (pane.scrollLeft + pane.clientWidth / 2) / zoom;
+        const y = (pane.scrollTop + pane.clientHeight / 2) / zoom;
+        scale(zoom * (button.dataset.zoom === 'in' ? 1.25 : .8));
+        pane.scrollTo(x * zoom - pane.clientWidth / 2, y * zoom - pane.clientHeight / 2);
+      }
+    });
+  }
+
+  let drag;
+  pane.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || event.target.closest('[data-node], .cfg-node') || event.target === pane) return;
+    drag = {x: event.clientX, y: event.clientY, left: pane.scrollLeft, top: pane.scrollTop};
+    pane.setPointerCapture(event.pointerId);
+    pane.classList.add('dragging');
+  });
+  pane.addEventListener('pointermove', event => {
+    if (drag) pane.scrollTo(drag.left + drag.x - event.clientX, drag.top + drag.y - event.clientY);
+  });
+  pane.addEventListener('lostpointercapture', () => {
+    drag = undefined;
+    pane.classList.remove('dragging');
+  });
+
+  for (const button of flow.closest('.version').querySelectorAll('[data-highlight]')) {
+    button.addEventListener('click', () => {
+      if (!frame) render();
+      for (const trigger of flow.closest('.version').querySelectorAll('[data-highlight]')) {
+        trigger.setAttribute('aria-pressed', String(trigger === button));
+      }
+      const line = Number(button.dataset.highlight);
+      const found = blocks.filter(block => block.nodes.some(node => node.line === line && node.tags.includes('ATHROW')));
+      highlight(found, true, true);
+      if (found.length === 0) note.textContent = 'Nenhuma instrução de lançamento foi mapeada a essa linha neste método.';
+      if (matchMedia('(max-width: 760px)').matches) {
+        flow.scrollIntoView({block:'start', inline:'nearest'});
+      }
+    });
+  }
+}
+
+for (const [index, flow] of [...document.querySelectorAll('.flow')].entries()) installGraph(flow, index);
+
+setupMethods();
+</script></html>

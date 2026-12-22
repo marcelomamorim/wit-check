@@ -1,0 +1,496 @@
+{
+  "base": "e77dc8a991782b6adf50cea2fc48d980247ea674",
+  "head": "fcb7b3a2be42bbeb61bd8184d4788533d6804907",
+  "methods": [
+    {
+      "method": "demo.Reserva#confirmar(II)I",
+      "changes": [
+        {
+          "exception": "IllegalArgumentException",
+          "pathCojunction": "(!(vagas \u003c\u003d 0)) \u0026\u0026 (vagas \u003e 4)",
+          "simplifiedPathConjunction": "vagas \u003e 4",
+          "maybe": false,
+          "throwingLine": 9,
+          "callSequence": [
+            "demo.Reserva.confirmar(int, int)"
+          ],
+          "z3Inputs": "[vagas0 \u003d 5]\n[vagas0 \u003d 6]\n[vagas0 \u003d 7]\n[vagas0 \u003d 8]\n[vagas0 \u003d 9]\n[vagas0 \u003d 10]\n[vagas0 \u003d 11]\n[vagas0 \u003d 12]\n[vagas0 \u003d 13]\n[vagas0 \u003d 14]\n",
+          "guard": "vagas \u003e 4",
+          "commit": "fcb7b3a2be42bbeb61bd8184d4788533d6804907",
+          "parent": "e77dc8a991782b6adf50cea2fc48d980247ea674",
+          "method": "demo.Reserva#confirmar(II)I",
+          "change": "added"
+        },
+        {
+          "exception": "IllegalStateException",
+          "pathCojunction": "(!(vagas \u003c\u003d 0)) \u0026\u0026 (!(vagas \u003e 4)) \u0026\u0026 (vagas \u003e disponiveis)",
+          "simplifiedPathConjunction": "vagas \u003c\u003d 4 \u0026\u0026 vagas \u003e 0 \u0026\u0026 disponiveis \u003c vagas",
+          "maybe": false,
+          "throwingLine": 12,
+          "callSequence": [
+            "demo.Reserva.confirmar(int, int)"
+          ],
+          "z3Inputs": "[disponiveis0 \u003d 0, vagas0 \u003d 1]\n[disponiveis0 \u003d -1, vagas0 \u003d 2]\n[disponiveis0 \u003d -2, vagas0 \u003d 1]\n[disponiveis0 \u003d -3, vagas0 \u003d 1]\n[disponiveis0 \u003d -4, vagas0 \u003d 1]\n[disponiveis0 \u003d -5, vagas0 \u003d 1]\n[disponiveis0 \u003d -6, vagas0 \u003d 1]\n[disponiveis0 \u003d -7, vagas0 \u003d 1]\n[disponiveis0 \u003d -8, vagas0 \u003d 1]\n[disponiveis0 \u003d -9, vagas0 \u003d 1]\n",
+          "guard": "vagas \u003c\u003d 4 \u0026\u0026 vagas \u003e 0 \u0026\u0026 disponiveis \u003c vagas",
+          "commit": "fcb7b3a2be42bbeb61bd8184d4788533d6804907",
+          "parent": "e77dc8a991782b6adf50cea2fc48d980247ea674",
+          "method": "demo.Reserva#confirmar(II)I",
+          "change": "added"
+        }
+      ],
+      "before": {
+        "paths": [
+          {
+            "exception": "IllegalArgumentException",
+            "pathCojunction": "(vagas \u003c\u003d 0)",
+            "simplifiedPathConjunction": "vagas \u003c\u003d 0",
+            "maybe": false,
+            "throwingLine": 6,
+            "callSequence": [
+              "demo.Reserva.confirmar(int, int)"
+            ],
+            "z3Inputs": "[vagas0 \u003d 0]\n[vagas0 \u003d -1]\n[vagas0 \u003d -2]\n[vagas0 \u003d -3]\n[vagas0 \u003d -4]\n[vagas0 \u003d -5]\n[vagas0 \u003d -6]\n[vagas0 \u003d -7]\n[vagas0 \u003d -8]\n[vagas0 \u003d -9]\n",
+            "guard": "vagas \u003c\u003d 0"
+          }
+        ],
+        "cfg": [
+          {
+            "id": 0,
+            "line": 5,
+            "opcode": 21,
+            "next": [
+              1
+            ],
+            "possible_handlers": [],
+            "tags": [
+              "ENTRY"
+            ],
+            "existing": true
+          },
+          {
+            "id": 1,
+            "line": 5,
+            "opcode": 157,
+            "next": [
+              2,
+              7
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 2,
+            "line": 6,
+            "opcode": 187,
+            "next": [
+              3
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 3,
+            "line": 6,
+            "opcode": 89,
+            "next": [
+              4
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 4,
+            "line": 6,
+            "opcode": 18,
+            "next": [
+              5
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 5,
+            "line": 6,
+            "opcode": 183,
+            "next": [
+              6
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 6,
+            "line": 6,
+            "opcode": 191,
+            "next": [],
+            "possible_handlers": [],
+            "tags": [
+              "ATHROW"
+            ],
+            "existing": true
+          },
+          {
+            "id": 7,
+            "line": 8,
+            "opcode": 21,
+            "next": [
+              8
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 8,
+            "line": 8,
+            "opcode": 21,
+            "next": [
+              9
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 9,
+            "line": 8,
+            "opcode": 100,
+            "next": [
+              10
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 10,
+            "line": 8,
+            "opcode": 172,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          }
+        ]
+      },
+      "after": {
+        "paths": [
+          {
+            "exception": "IllegalArgumentException",
+            "pathCojunction": "(vagas \u003c\u003d 0)",
+            "simplifiedPathConjunction": "vagas \u003c\u003d 0",
+            "maybe": false,
+            "throwingLine": 6,
+            "callSequence": [
+              "demo.Reserva.confirmar(int, int)"
+            ],
+            "z3Inputs": "[vagas0 \u003d 0]\n[vagas0 \u003d -1]\n[vagas0 \u003d -2]\n[vagas0 \u003d -3]\n[vagas0 \u003d -4]\n[vagas0 \u003d -5]\n[vagas0 \u003d -6]\n[vagas0 \u003d -7]\n[vagas0 \u003d -8]\n[vagas0 \u003d -9]\n",
+            "guard": "vagas \u003c\u003d 0"
+          },
+          {
+            "exception": "IllegalArgumentException",
+            "pathCojunction": "(!(vagas \u003c\u003d 0)) \u0026\u0026 (vagas \u003e 4)",
+            "simplifiedPathConjunction": "vagas \u003e 4",
+            "maybe": false,
+            "throwingLine": 9,
+            "callSequence": [
+              "demo.Reserva.confirmar(int, int)"
+            ],
+            "z3Inputs": "[vagas0 \u003d 5]\n[vagas0 \u003d 6]\n[vagas0 \u003d 7]\n[vagas0 \u003d 8]\n[vagas0 \u003d 9]\n[vagas0 \u003d 10]\n[vagas0 \u003d 11]\n[vagas0 \u003d 12]\n[vagas0 \u003d 13]\n[vagas0 \u003d 14]\n",
+            "guard": "vagas \u003e 4"
+          },
+          {
+            "exception": "IllegalStateException",
+            "pathCojunction": "(!(vagas \u003c\u003d 0)) \u0026\u0026 (!(vagas \u003e 4)) \u0026\u0026 (vagas \u003e disponiveis)",
+            "simplifiedPathConjunction": "vagas \u003c\u003d 4 \u0026\u0026 vagas \u003e 0 \u0026\u0026 disponiveis \u003c vagas",
+            "maybe": false,
+            "throwingLine": 12,
+            "callSequence": [
+              "demo.Reserva.confirmar(int, int)"
+            ],
+            "z3Inputs": "[disponiveis0 \u003d 0, vagas0 \u003d 1]\n[disponiveis0 \u003d -1, vagas0 \u003d 2]\n[disponiveis0 \u003d -2, vagas0 \u003d 1]\n[disponiveis0 \u003d -3, vagas0 \u003d 1]\n[disponiveis0 \u003d -4, vagas0 \u003d 1]\n[disponiveis0 \u003d -5, vagas0 \u003d 1]\n[disponiveis0 \u003d -6, vagas0 \u003d 1]\n[disponiveis0 \u003d -7, vagas0 \u003d 1]\n[disponiveis0 \u003d -8, vagas0 \u003d 1]\n[disponiveis0 \u003d -9, vagas0 \u003d 1]\n",
+            "guard": "vagas \u003c\u003d 4 \u0026\u0026 vagas \u003e 0 \u0026\u0026 disponiveis \u003c vagas"
+          }
+        ],
+        "cfg": [
+          {
+            "id": 0,
+            "line": 5,
+            "opcode": 21,
+            "next": [
+              1
+            ],
+            "possible_handlers": [],
+            "tags": [
+              "ENTRY"
+            ],
+            "existing": true
+          },
+          {
+            "id": 1,
+            "line": 5,
+            "opcode": 157,
+            "next": [
+              2,
+              7
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 2,
+            "line": 6,
+            "opcode": 187,
+            "next": [
+              3
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 3,
+            "line": 6,
+            "opcode": 89,
+            "next": [
+              4
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 4,
+            "line": 6,
+            "opcode": 18,
+            "next": [
+              5
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 5,
+            "line": 6,
+            "opcode": 183,
+            "next": [
+              6
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 6,
+            "line": 6,
+            "opcode": 191,
+            "next": [],
+            "possible_handlers": [],
+            "tags": [
+              "ATHROW"
+            ],
+            "existing": true,
+            "generated": false
+          },
+          {
+            "id": 7,
+            "line": 8,
+            "opcode": 21,
+            "next": [
+              8
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 8,
+            "line": 8,
+            "opcode": 7,
+            "next": [
+              9
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 9,
+            "line": 8,
+            "opcode": 164,
+            "next": [
+              10,
+              15
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 10,
+            "line": 9,
+            "opcode": 187,
+            "next": [
+              11
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 11,
+            "line": 9,
+            "opcode": 89,
+            "next": [
+              12
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 12,
+            "line": 9,
+            "opcode": 18,
+            "next": [
+              13
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 13,
+            "line": 9,
+            "opcode": 183,
+            "next": [
+              14
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 14,
+            "line": 9,
+            "opcode": 191,
+            "next": [],
+            "possible_handlers": [],
+            "tags": [
+              "ATHROW"
+            ],
+            "existing": false,
+            "generated": true
+          },
+          {
+            "id": 15,
+            "line": 11,
+            "opcode": 21,
+            "next": [
+              16
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 16,
+            "line": 11,
+            "opcode": 21,
+            "next": [
+              17
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 17,
+            "line": 11,
+            "opcode": 164,
+            "next": [
+              18,
+              23
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 18,
+            "line": 12,
+            "opcode": 187,
+            "next": [
+              19
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 19,
+            "line": 12,
+            "opcode": 89,
+            "next": [
+              20
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 20,
+            "line": 12,
+            "opcode": 18,
+            "next": [
+              21
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 21,
+            "line": 12,
+            "opcode": 183,
+            "next": [
+              22
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 22,
+            "line": 12,
+            "opcode": 191,
+            "next": [],
+            "possible_handlers": [],
+            "tags": [
+              "ATHROW"
+            ],
+            "existing": false,
+            "generated": true
+          },
+          {
+            "id": 23,
+            "line": 14,
+            "opcode": 21,
+            "next": [
+              24
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 24,
+            "line": 14,
+            "opcode": 21,
+            "next": [
+              25
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 25,
+            "line": 14,
+            "opcode": 100,
+            "next": [
+              26
+            ],
+            "possible_handlers": [],
+            "tags": []
+          },
+          {
+            "id": 26,
+            "line": 14,
+            "opcode": 172,
+            "next": [],
+            "possible_handlers": [],
+            "tags": []
+          }
+        ]
+      }
+    }
+  ]
+}
