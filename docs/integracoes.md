@@ -56,18 +56,40 @@ java -jar "$WITCHECK_CLI" --repo . --config .witcheck.yml \
 
 ## IntelliJ e VS Code
 
-- **IntelliJ IDEA.** Em `ide/intellij`, use JDK 21 e execute `gradle buildPlugin`. Instale o ZIP de `build/distributions/` pelo diálogo de plugins. Abra um arquivo Java versionado. Os botões aparecem acima do editor. Informe o JAR quando usar a ferramenta pela primeira vez. Para trocar o JAR, use **Tools → WITCheck → Configure CLI JAR**.
+- **IntelliJ IDEA.** Em `ide/intellij`, use JDK 21 e execute `gradle buildPlugin`. Instale o ZIP de `build/distributions/` pelo diálogo de plugins. Abra a janela pelo ícone **WITCheck** na barra lateral direita. As ações usam a CLI importada do POM. Projetos sem essa dependência podem configurar um JAR local pelo painel.
 - **VS Code.** Em `ide/vscode`, execute `npx @vscode/vsce package`. Instale o arquivo `.vsix` com **Extensions → Install from VSIX**. Configure `witcheck.cliJar` com o caminho absoluto do JAR e use a paleta de comandos. A extensão requer um workspace confiável.
 
 As duas integrações oferecem inspeção, comparação, histórico e geração optativa. Use um checkout Git no workspace e uma política `.witcheck.yml` confiável. As extensões executam a CLI sobre os commits. Salve suas alterações em um commit antes de analisá-las.
 
-### Atalhos no editor do IntelliJ
+### IntelliJ com CLI declarada no POM
 
-| Botão | Resultado |
+Adicione a dependência abaixo ao módulo que o IntelliJ analisa. A versão de desenvolvimento precisa estar no repositório Maven local, instalada com `mvn -B install` na raiz do WITCheck. Use a versão publicada quando ela estiver disponível no seu repositório Maven.
+
+```xml
+<dependencies>
+  <dependency>
+    <groupId>io.github.marcelomamorim</groupId>
+    <artifactId>witcheck-core</artifactId>
+    <version>0.2.0-SNAPSHOT</version>
+    <classifier>cli</classifier>
+    <scope>test</scope>
+  </dependency>
+</dependencies>
+```
+
+Sincronize o projeto Maven no IntelliJ. O plugin procura uma única CLI importada no módulo do arquivo ativo. Quando o módulo não tem a dependência, procura no projeto. Se houver múltiplas versões ou o Maven ainda não tiver resolvido a dependência, use **Configurar JAR manualmente**. O classificador `cli` identifica o JAR executável. A dependência usa escopo de teste e o plugin Maven para `mvn verify` pode ser configurado separadamente.
+
+### Painel lateral do IntelliJ
+
+Abra **WITCheck** na barra lateral direita ou por **View → Tool Windows → WITCheck**.
+
+| Ação | Resultado |
 | --- | --- |
-| **Analisar arquivo** | Exibe condições inferidas, exemplos e grafo para os métodos do arquivo aberto no commit atual. |
-| **Histórico de commits** | Usa o intervalo informado para localizar o commit que introduziu ou removeu cada caminho no módulo. |
-| **Comparar PR** | Busca o PR por número no remoto GitHub `origin` e compara o seu head com a base comum da branch de destino informada. Escolha a diferença acumulada ou a trilha por commit. |
+| **Analisar arquivo ativo** | Exibe condições inferidas, exemplos e grafo para os métodos do Java selecionado no editor, no commit atual. |
+| **Analisar projeto** | Inspeciona o módulo inteiro na revisão atual. |
+| **Histórico de commits** | Localiza o commit que introduziu ou removeu cada caminho no intervalo informado. |
+| **Comparar PR** | Busca o PR por número no remoto GitHub `origin` e compara o seu head com a base comum da branch de destino. Oferece a diferença acumulada e a trilha por commit. |
+| **Gerar testes** | Permite escolher todos os caminhos elegíveis ou só lacunas medidas, sob a política de geração do projeto. |
 
 A comparação de PR usa as credenciais Git já configuradas e grava referências de análise em `refs/witcheck/`. Ela preserva a branch em uso e a árvore de trabalho. Para um PR que exige credenciais, confira se `git fetch origin` funciona no terminal. A trilha por commit usa o primeiro pai. Em uma história de merge para a qual a base comum fique fora dessa cadeia, use a diferença acumulada.
 

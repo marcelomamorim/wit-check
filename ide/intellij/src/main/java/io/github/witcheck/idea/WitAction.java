@@ -9,6 +9,7 @@ import com.intellij.openapi.progress.ProcessCanceledException;
 import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.vfs.VirtualFile;
 import java.nio.file.*;
@@ -39,10 +40,14 @@ public class WitAction extends AnAction {
     if (project.getBasePath() == null) return;
     Path repo = Path.of(project.getBasePath());
     var settings = PropertiesComponent.getInstance();
-    String jar = settings.getValue("witcheck.cliJar", "");
+    String manual = settings.getValue("witcheck.cliJar", "");
+    VirtualFile[] selected = FileEditorManager.getInstance(project).getSelectedFiles();
+    VirtualFile context = file != null ? file : selected.length == 0 ? null : selected[0];
+    String imported = mode.equals("configure") ? null : WitCli.fromMaven(project, context);
+    String jar = imported == null ? manual : imported;
     if (mode.equals("configure") || !validJar(jar)) {
-      jar = Messages.showInputDialog(project, "Caminho absoluto do JAR da CLI do WITCheck",
-          "WITCheck", null, jar, null);
+      jar = Messages.showInputDialog(project, "Importe o POM com o classificador cli ou informe o caminho local do JAR.",
+          "Configurar CLI do WITCheck", null, manual, null);
       if (jar == null || jar.isBlank()) return;
       if (!validJar(jar)) {
         Messages.showErrorDialog(project, "Selecione um JAR local existente.", "WITCheck");
