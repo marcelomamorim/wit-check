@@ -10,7 +10,9 @@
     <dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version><scope>test</scope></dependency>
   </dependencies>
   <build>
-  <resources><resource>
+  <resources>
+  <resource><directory>src/main/resources</directory></resource>
+  <resource>
     <directory>${project.basedir}/..</directory><targetPath>wit-runtime</targetPath>
     <includes><include>Dockerfile</include><include>.dockerignore</include>
       <include>scripts/bootstrap.py</include><include>scripts/worker.py</include>

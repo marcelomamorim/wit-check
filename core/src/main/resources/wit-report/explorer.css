@@ -1,0 +1,17 @@
+:root{color-scheme:light;--ink:#12283a;--muted:#486071;--border:#cad9e4;--accent:#116359;--paper:#fff;--canvas:#eef4f7}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:clamp(16px,4vw,50px)}header{border-bottom:2px solid var(--accent);padding:8px 0 18px}
+header b{color:var(--accent);letter-spacing:.06em}h1{font-size:clamp(24px,4vw,40px);line-height:1.1;margin:.25em 0}
+h2,h3,code,pre{overflow-wrap:anywhere}h2{font-size:1.12rem;margin:0 0 12px}h3{font-size:.98rem}
+section{background:var(--paper);border:1px solid var(--border);border-radius:12px;padding:clamp(12px,3vw,24px);margin:14px 0}
+article{border-left:3px solid #8cbdb5;background:#f3f8f7;margin:10px 0;padding:9px 12px;border-radius:4px}
+article[data-change="removed"]{border-color:#c46d4e;background:#fdf4ef}
+article p,article h3{margin:.3em 0}code,pre{font-family:ui-monospace,monospace;color:#163f53}pre{white-space:pre-wrap}
+.filters,.graph-tools{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.filters label{display:grid;gap:3px}.filters label:first-child{flex:1 1 240px}
+input[type=search],select,button{font:inherit;border:1px solid #849eae;background:white;color:var(--ink);border-radius:6px;padding:6px 10px}
+button,summary{cursor:pointer}button:hover{background:#e1f1ef}a{color:#075749}details{margin:10px 0}summary{font-weight:600}
+.badge{display:inline-block;font-size:.85em;margin-right:9px;color:var(--accent)}.uncertain{color:#9a4a23}
+.viewport{max-height:440px;overflow:auto;border:1px solid var(--border);border-radius:8px;background:#f7fafc}
+.viewport svg{display:block;height:auto;max-width:none}.cfg-node{cursor:pointer}.cfg-node.throwing rect{fill:#ffebe6;stroke:#bd5a46}
+.cfg-node.active rect,.cfg-node:focus rect{stroke:var(--accent);stroke-width:3;fill:#d8f1eb}.handler path{stroke-dasharray:5 4}.hide-handlers .handler{display:none}
+.legend,.graph-note,#result-count{color:var(--muted)}table{width:100%;border-collapse:collapse}td,th{padding:5px;text-align:left;border-bottom:1px solid var(--border)}

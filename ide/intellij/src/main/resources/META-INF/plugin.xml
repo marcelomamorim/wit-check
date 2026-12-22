@@ -4,14 +4,19 @@
   <version>0.2.0</version>
   <idea-version since-build="243"/>
   <vendor>Marcelo Amorim</vendor>
-  <description>Analyze exception paths in Java commits with WITCheck and generate optional tests.</description>
+  <description>Explore Java exception paths from the editor. Inspect control-flow graphs, search commit history and compare GitHub pull requests.</description>
   <depends>com.intellij.modules.platform</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <editorNotificationProvider implementation="io.github.witcheck.idea.WitEditor"/>
+  </extensions>
   <actions>
     <group id="WitCheck.Menu" text="WITCheck" popup="true">
       <add-to-group group-id="ToolsMenu" anchor="last"/>
       <action id="WitCheck.Inspect" class="io.github.witcheck.idea.WitAction$Inspect" text="Inspect Exception Paths"/>
       <action id="WitCheck.Compare" class="io.github.witcheck.idea.WitAction$Compare" text="Compare Commits"/>
       <action id="WitCheck.History" class="io.github.witcheck.idea.WitAction$History" text="Show Exception Path History"/>
+      <action id="WitCheck.PullRequest" class="io.github.witcheck.idea.WitAction$PullRequest" text="Compare GitHub Pull Request"/>
+      <action id="WitCheck.Configure" class="io.github.witcheck.idea.WitAction$Configure" text="Configure CLI JAR"/>
       <action id="WitCheck.Generate" class="io.github.witcheck.idea.WitAction$Generate" text="Generate Exception Tests"/>
     </group>
   </actions>
