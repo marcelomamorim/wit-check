@@ -9,6 +9,7 @@ from pathlib import Path
 
 from wit_check.__main__ import main
 from wit_check.compare import annotations, measure, prompt
+from wit_check.evidence import finalize
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -55,6 +56,32 @@ class ComparisonTest(unittest.TestCase):
         measure(m, "x", "SUITE_ERROR", set(), set())
         self.assertIsNone(m["cfg"][0]["existing"])
         self.assertEqual(measure({"cfg": []}, "x", "PASS", set(), set()), "UNMAPPED")
+
+    def test_generated_oracles_are_matched_only_to_points_reached_by_their_test(self):
+        record = {
+            "framework": "junit4",
+            "after": {
+                "cfg": [{"generated": True}, {"generated": True}, {"generated": True}],
+                "traced_test": {"hits_by_test": {
+                    "demo.GeneratedTest.invalid": [0, 2],
+                    "demo.GeneratedTest.capacity": [1],
+                }},
+            },
+            "evidence": {"points": [
+                {"node": 0, "exception": "IllegalArgumentException"},
+                {"node": 1, "exception": "IllegalStateException"},
+                {"node": 2, "exception": "IllegalStateException"},
+            ]},
+            "oracle_candidates": [
+                ["demo.GeneratedTest", "invalid", "java.lang.IllegalArgumentException"],
+                ["demo.GeneratedTest", "capacity", "java.lang.IllegalStateException"],
+            ],
+        }
+        finalize(record)
+        self.assertEqual(
+            [p["oracle"] for p in record["evidence"]["points"]],
+            ["MATCH", "MATCH", "INCONCLUSIVE"],
+        )
 
     @unittest.skipUnless(
         os.getenv("WIT_INTEGRATION") == "1", "requires bootstrapped Java tools"

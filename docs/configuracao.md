@@ -66,6 +66,8 @@ Também há adaptadores para `openrouter`, `openai`, `anthropic` e `local`. Info
 
 Com `billing: paid`, informe tarifas conservadoras em `input_usd_per_million` e `output_usd_per_million` e tetos em `max_cost_per_request_usd` e `max_cost_per_run_usd`. O controle usa reservas com os preços configurados. A fatura depende dos valores efetivos do provedor. Com `storage.type: file`, configure `storage.path` em volume confiável compartilhado pelos jobs e informe `--pr dono/repo/numero`. Para chamadas pagas também informe `max_cost_per_pr_usd`. Sem histórico, o limite vale por execução. O histórico registra identificadores e reservas. Os relatórios e artefatos da execução guardam prompts e respostas separadamente.
 
+Em uma IDE, inicie pelo painel **Gerar testes** e escolha todos os caminhos elegíveis ou apenas lacunas medidas. O HTML informa se a política desativou a geração, se faltaram alvos, se o orçamento bloqueou chamadas ou por que não houve testes validados. O IDE precisa ter as variáveis de ambiente do provedor disponíveis ao processo. Use `--generate` na CLI para solicitar uma execução explícita, ou `--dry-run` para revisar alvos e prompts.
+
 Para reproduzir respostas sem API, use `--responses /pasta`, com um arquivo `<case>.txt` para cada resposta. Testes aceitos aparecem em `validated/`.
 
 ## Maven e CI/CD

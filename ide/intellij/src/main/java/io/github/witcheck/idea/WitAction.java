@@ -75,7 +75,7 @@ public class WitAction extends AnAction {
             "Gerar testes de exceção", new String[]{"Só lacunas medidas", "Todos os elegíveis", "Cancelar"},
             0, Messages.getQuestionIcon());
         if (choice < 0 || choice > 1) return;
-        args.addAll(List.of("--scope", "project", "--selection", choice == 0 ? "uncovered" : "all"));
+        args.addAll(List.of("--generate", "--scope", "project", "--selection", choice == 0 ? "uncovered" : "all"));
       }
       case "pr" -> {
         String number = Messages.showInputDialog(project, "Número do PR no GitHub remoto origin",

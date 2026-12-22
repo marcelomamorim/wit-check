@@ -31,7 +31,7 @@ async function run(mode, output) {
       'Use the project policy to send selected Java source to the configured model? Usage limits apply.',
       { modal: true }, 'Generate tests');
     if (!agreed) return;
-    args.push('--scope', 'project', '--selection', choice);
+    args.push('--generate', '--scope', 'project', '--selection', choice);
   } else {
     const base = await vscode.window.showInputBox({ prompt: 'Base commit or reference', value: 'HEAD^' });
     if (!base) return;
