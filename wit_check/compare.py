@@ -889,6 +889,7 @@ def compare(args, work):
                 or k.startswith(t + "#")
                 or k == t
                 or b["methods"][k]["file"] == t
+                or str(Path(args.src) / b["methods"][k]["file"]) == t
                 for t in args.target
             )
         ]

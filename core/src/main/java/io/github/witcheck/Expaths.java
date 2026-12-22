@@ -146,19 +146,34 @@ final class Expaths {
     result.add("events", events);
     Files.writeString(out.resolve("history.json"), JSON.toJson(result));
     var page = new StringBuilder(header("Histórico de caminhos excepcionais"));
-    page.append("<p>Comparação com o primeiro pai de cada commit. Caminhos inferidos pelo WIT.</p>");
+    page.append("<p>O WIT compara cada commit com seu primeiro pai. Uma condição alterada pode aparecer como remoção e adição.</p>");
+    filters(page, "Método, exceção, condição ou commit", true, "history.json");
+    if (events.isEmpty()) page.append("<p>Nenhuma mudança inferida no intervalo analisado.</p>");
+    var eventsByCommit = new LinkedHashMap<String, List<JsonObject>>();
+    for (var event : rows(result, "events"))
+      eventsByCommit.computeIfAbsent(str(event, "commit"), k -> new ArrayList<>()).add(event);
     for (var commit : rows(result, "commits")) {
       String id = str(commit, "commit");
-      page.append("<section><h2>").append(esc(id)).append("</h2><p>Pai ")
-          .append(esc(str(commit, "parent"))).append(" · ").append(esc(str(commit, "status"))).append("</p>");
-      if (commit.has("report")) page.append("<a href=\"").append(esc(str(commit, "report"))).append("\">CFG e caminhos</a>");
-      page.append("<ul>");
-      for (var event : rows(result, "events")) if (id.equals(str(event, "commit")))
-        page.append("<li>").append(esc(str(event, "change") + " · " + str(event, "method") + " · "
-          + str(event, "exception") + " · " + str(event, "guard"))).append("</li>");
-      page.append("</ul></section>");
+      String status = str(commit, "status");
+      page.append("<section data-group><h2><code>").append(esc(id)).append("</code></h2><p>Primeiro pai <code>")
+          .append(esc(str(commit, "parent"))).append("</code> · ")
+          .append(status.equals("analyzed") ? "Analisado" : "Medição incompleta").append("</p>");
+      if (commit.has("detail")) page.append("<p>").append(esc(str(commit, "detail"))).append("</p>");
+      if (commit.has("report")) page.append("<a href=\"").append(esc(str(commit, "report"))).append("\">Abrir CFG e caminhos</a>");
+      var stepEvents = eventsByCommit.getOrDefault(id, List.of());
+      for (var event : stepEvents) {
+        String change = str(event, "change");
+        page.append("<article data-item data-change=\"").append(esc(change))
+            .append("\" data-commit=\"").append(esc(id)).append("\"><p class=\"badge\">")
+            .append(change.equals("added") ? "Adicionado" : "Removido").append("</p><h3>")
+            .append(esc(str(event, "method"))).append("</h3>");
+        describePath(page, event);
+        page.append("</article>");
+      }
+      if (stepEvents.isEmpty()) page.append("<p>Sem mudanças registradas neste commit.</p>");
+      page.append("</section>");
     }
-    Files.writeString(out.resolve("history.html"), page.toString() + "</main>");
+    Files.writeString(out.resolve("history.html"), finish(page));
     System.out.println("WITCheck: " + out.resolve("history.html"));
     return failures == 0 ? 0 : 1;
   }
@@ -166,11 +181,31 @@ final class Expaths {
   static void write(Path out, JsonObject report) throws IOException {
     var methods = new JsonArray();
     var page = new StringBuilder(header("Caminhos excepcionais e CFG"));
+    page.append("<p>Explore as condições inferidas pelo WIT e o grafo de fluxo de controle do bytecode. "
+        + "Um nó de lançamento ou uma aresta de tratamento indica uma possibilidade estrutural.</p>");
+    filters(page, "Método, exceção ou condição", false, "expaths.json");
     for (var row : rows(report, "changes")) {
       var method = new JsonObject();
       String key = str(row, "key");
       method.addProperty("method", key);
-      page.append("<section><h2>").append(esc(key)).append("</h2>");
+      page.append("<section data-item><h2>").append(esc(key)).append("</h2>");
+      if (object(row, "before").size() != 0 && object(row, "after").size() != 0) {
+        var diff = new JsonArray();
+        delta(diff, row, str(report, "head"), str(report, "base"));
+        method.add("changes", diff);
+        if (!diff.isEmpty()) {
+          page.append("<details open><summary>Mudanças inferidas</summary>");
+          for (var entry : diff) {
+            var event = entry.getAsJsonObject();
+            String change = str(event, "change");
+            page.append("<article data-change=\"").append(esc(change)).append("\"><span class=\"badge\">")
+                .append(change.equals("added") ? "Adicionado" : "Removido").append("</span>");
+            describePath(page, event);
+            page.append("</article>");
+          }
+          page.append("</details>");
+        }
+      }
       for (String side : List.of("before", "after")) {
         var source = object(row, side);
         var version = new JsonObject();
@@ -181,13 +216,20 @@ final class Expaths {
         method.add(side, version);
         if (source.size() == 0) continue;
         page.append("<details ").append(side.equals("after") ? "open" : "").append("><summary>")
-            .append(side.equals("after") ? "Depois" : "Antes").append("</summary><ul>");
-        for (var path : rows(version, "paths"))
-          page.append("<li>").append(esc(str(path, "exception") + " · " + str(path, "guard")
-              + ("true".equals(str(path, "maybe")) ? " · inferência incerta" : ""))).append("</li>");
-        page.append("</ul><details><summary>Fluxo de controle</summary>");
+            .append(side.equals("after") ? "Depois" : "Antes").append(" · ").append(expaths.size())
+            .append(" caminho(s)</summary><div class=\"version\">");
+        for (var path : rows(version, "paths")) {
+          page.append("<article>");
+          describePath(page, path);
+          if (str(path, "throwingLine").matches("[1-9][0-9]*"))
+            page.append("<button type=\"button\" data-highlight=\"").append(esc(str(path, "throwingLine")))
+                .append("\">Localizar lançamento no grafo</button>");
+          page.append("</article>");
+        }
+        if (expaths.isEmpty()) page.append("<p>Nenhuma condição de exceção foi inferida.</p>");
+        page.append("<details class=\"flow\"><summary>Explorar o grafo</summary>");
         graph(page, rows(version, "cfg"));
-        page.append("</details></details>");
+        page.append("</details></div></details>");
       }
       methods.add(method);
       page.append("</section>");
@@ -197,7 +239,7 @@ final class Expaths {
     result.add("head", report.get("head"));
     result.add("methods", methods);
     Files.writeString(out.resolve("expaths.json"), JSON.toJson(result));
-    Files.writeString(out.resolve("expaths.html"), page.toString() + "</main>");
+    Files.writeString(out.resolve("expaths.html"), finish(page));
   }
 
   private static void graph(StringBuilder page, List<JsonObject> nodes) {
@@ -205,12 +247,18 @@ final class Expaths {
       page.append("<p>CFG indisponível.</p>");
       return;
     }
-    if (nodes.size() <= 160) {
+    if (nodes.size() <= 500) {
+      page.append("<div class=\"graph-tools\"><button type=\"button\" data-zoom=\"in\" aria-label=\"Ampliar grafo\">+</button>"
+          + "<button type=\"button\" data-zoom=\"out\" aria-label=\"Reduzir grafo\">−</button>"
+          + "<button type=\"button\" data-zoom=\"reset\">Restaurar</button>"
+          + "<label><input type=\"checkbox\" data-handlers checked> Tratadores possíveis</label></div>"
+          + "<p class=\"graph-note\" aria-live=\"polite\">Selecione um nó para ver seus sucessores.</p>"
+          + "<div class=\"viewport\" tabindex=\"0\" aria-label=\"Área rolável do grafo\">");
       var positions = new HashMap<Integer, Integer>();
       for (int i = 0; i < nodes.size(); i++) positions.put(nodes.get(i).get("id").getAsInt(), 32 + i * 48);
       int height = nodes.size() * 48 + 24;
       page.append("<svg role=\"img\" aria-label=\"Grafo de fluxo de controle\" viewBox=\"0 0 560 ")
-          .append(height).append("\" style=\"width:min(560px,100%)\">");
+          .append(height).append("\" width=\"560\">");
       for (var node : nodes) {
         int y = positions.get(node.get("id").getAsInt());
         arrows(page, node, "next", positions, y, 388, "#315c80");
@@ -218,20 +266,28 @@ final class Expaths {
       }
       for (var node : nodes) {
         int y = positions.get(node.get("id").getAsInt());
+        boolean throwing = node.get("tags").toString().contains("\"ATHROW\"");
+        page.append("<g role=\"button\" tabindex=\"0\" class=\"cfg-node")
+            .append(throwing ? " throwing" : "").append("\" data-node=\"").append(esc(str(node, "id")))
+            .append("\" data-line=\"").append(esc(str(node, "line"))).append("\" data-info=\"")
+            .append(esc("Nó " + str(node, "id") + " · linha " + str(node, "line") + " · opcode "
+                + str(node, "opcode") + " · sucessores " + node.get("next")
+                + " · tratadores possíveis " + node.get("possible_handlers"))).append("\">");
         page.append("<rect x=\"20\" width=\"300\" height=\"30\" y=\"").append(y - 15)
             .append("\" rx=\"5\" fill=\"#e7eff7\" stroke=\"#819bb1\"/>")
             .append("<text x=\"30\" font-size=\"13\" y=\"").append(y + 4).append("\">")
             .append(esc("#" + str(node, "id") + " · linha " + str(node, "line") + " · " + node.get("tags")))
-            .append("</text>");
+            .append("</text></g>");
       }
-      page.append("</svg><p>Azul indica sucessor normal. Laranja indica um tratador possível.</p>");
+      page.append("</svg></div><p class=\"legend\">Azul · fluxo normal. Laranja tracejado · tratador possível. Vermelho · lançamento explícito.</p>");
     }
-    page.append("<table><thead><tr><th>Nó</th><th>Linha</th><th>Sucessores</th><th>Tratadores possíveis</th></tr></thead><tbody>");
+    else page.append("<p>CFG grande. Consulte as arestas na tabela.</p>");
+    page.append("<details><summary>Tabela de nós e arestas</summary><table><thead><tr><th>Nó</th><th>Linha</th><th>Sucessores</th><th>Tratadores possíveis</th></tr></thead><tbody>");
     for (var node : nodes)
       page.append("<tr><td>").append(esc(str(node, "id"))).append("</td><td>").append(esc(str(node, "line")))
           .append("</td><td>").append(esc(String.valueOf(node.get("next")))).append("</td><td>")
           .append(esc(String.valueOf(node.get("possible_handlers")))).append("</td></tr>");
-    page.append("</tbody></table>");
+    page.append("</tbody></table></details>");
   }
 
   private static void arrows(StringBuilder page, JsonObject node, String key, Map<Integer, Integer> positions,
@@ -240,11 +296,12 @@ final class Expaths {
     for (var successor : node.getAsJsonArray(key)) {
       int to = positions.getOrDefault(successor.getAsInt(), -1);
       if (to < 0) continue;
+      page.append("<g").append(key.equals("possible_handlers") ? " class=\"handler\"" : "").append(">");
       page.append("<path fill=\"none\" stroke=\"").append(color).append("\" d=\"M 320 ").append(y)
           .append(" H ").append(lane).append(" V ").append(to).append(" H 328\">")
           .append("<title>").append(esc("#" + str(node, "id") + " → #" + successor.getAsInt()))
           .append("</title></path><polygon fill=\"").append(color).append("\" points=\"320,").append(to)
-          .append(" 329,").append(to - 4).append(" 329,").append(to + 4).append("\"/>");
+          .append(" 329,").append(to - 4).append(" 329,").append(to + 4).append("\"/></g>");
     }
   }
 
@@ -257,13 +314,40 @@ final class Expaths {
     return result;
   }
 
-  private static String header(String title) {
-    return "<!doctype html><html lang=\"pt-BR\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>"
-        + esc(title) + "</title><style>body{font:16px/1.5 system-ui;color:#182331;background:#f6f8fa;margin:0}"
-        + "main{max-width:900px;margin:auto;padding:32px}section{background:white;border:1px solid #d8e0e8;padding:18px;margin:12px 0}"
-        + "h2,li{overflow-wrap:anywhere}h2{font-size:1rem}summary{cursor:pointer}.graph{display:flex;flex-wrap:wrap;gap:8px}"
-        + ".node{background:#edf4fa;border:1px solid #9ebacf;border-radius:5px;padding:5px 10px}</style><main><h1>"
-        + esc(title) + "</h1>";
+  private static void describePath(StringBuilder page, JsonObject path) {
+    page.append("<p><strong>").append(esc(str(path, "exception"))).append("</strong> ")
+        .append("quando <code>").append(esc(str(path, "guard"))).append("</code></p>");
+    String line = str(path, "throwingLine");
+    if (!line.isBlank()) page.append("<span class=\"badge\">Linha ").append(esc(line)).append("</span>");
+    if ("true".equals(str(path, "maybe"))) page.append("<span class=\"badge uncertain\">Inferência incerta</span>");
+    String examples = str(path, "z3Inputs");
+    if (!examples.isBlank()) page.append("<details><summary>Exemplos de entrada inferidos</summary><pre>")
+        .append(esc(examples)).append("</pre></details>");
+  }
+
+  private static void filters(StringBuilder page, String prompt, boolean history, String json) {
+    page.append("<div class=\"filters\"><label>Pesquisar <input type=\"search\" id=\"search\" placeholder=\"")
+        .append(esc(prompt)).append("\"></label>");
+    if (history) page.append("<label>Mudança <select id=\"change\"><option value=\"\">Todas</option>"
+        + "<option value=\"added\">Adicionadas</option><option value=\"removed\">Removidas</option></select></label>");
+    page.append("<a href=\"").append(json).append("\">Abrir JSON</a></div><p id=\"result-count\" aria-live=\"polite\"></p>");
+  }
+
+  private static String header(String title) throws IOException {
+    return "<!doctype html><html lang=\"pt-BR\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\">"
+        + "<title>" + esc(title) + "</title><style>" + resource("explorer.css") + "</style>"
+        + "<main><header><b>WITCheck</b><h1>" + esc(title) + "</h1></header>";
+  }
+
+  private static String finish(StringBuilder page) throws IOException {
+    return page + "</main><script>" + resource("explorer.js") + "</script></html>";
+  }
+
+  private static String resource(String name) throws IOException {
+    try (var input = Expaths.class.getResourceAsStream("/wit-report/" + name)) {
+      if (input == null) throw new IOException("Missing report resource " + name);
+      return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+    }
   }
 
   private static String esc(String value) {

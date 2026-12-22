@@ -38,8 +38,8 @@ java -jar "$WITCHECK_CLI" --repo . --scope diff --base HEAD^ --head HEAD --dry-r
 java -jar "$WITCHECK_CLI" --repo . --history --base "$BASE_SHA" --head HEAD --out /tmp/wit-historico
 ```
 
-- `expaths.html` e `expaths.json` mostram as condições, os exemplos de entrada quando disponíveis e o CFG do bytecode. Há arestas normais e associações com tratadores possíveis.
-- `history.html` e `history.json` mostram os caminhos adicionados e removidos na visão do WIT entre cada commit e seu primeiro pai. Um merge é atribuído à diferença em relação ao primeiro pai. A base precisa estar nessa cadeia. Cada execução aceita até 100 commits.
+- `expaths.html` e `expaths.json` mostram as condições, os exemplos de entrada quando disponíveis e o CFG do bytecode. Pesquise método, tipo ou condição. Expanda **Explorar o grafo** para ampliar, selecionar nós e alternar os tratadores possíveis. **Localizar lançamento no grafo** realça instruções de lançamento explícito na linha indicada pelo WIT.
+- `history.html` e `history.json` mostram os caminhos adicionados e removidos na visão do WIT entre cada commit e seu primeiro pai. Um merge é atribuído à diferença em relação ao primeiro pai. A base precisa estar nessa cadeia. Cada execução aceita até 100 commits. Pesquise por método, tipo, condição ou SHA e filtre adições e remoções.
 - `wit-check-report.json` preserva a análise detalhada. Um CFG mostra a estrutura do bytecode. Os caminhos listados são os que o WIT conseguiu inferir com a configuração usada.
 - `generation-paths.json` detalha os caminhos selecionados. As fontes candidatas ficam na pasta da tentativa, e as fontes que satisfazem a validação ficam em `validated/`.
 
@@ -56,10 +56,22 @@ java -jar "$WITCHECK_CLI" --repo . --config .witcheck.yml \
 
 ## IntelliJ e VS Code
 
-- **IntelliJ IDEA.** Em `ide/intellij`, use JDK 21 e execute `gradle buildPlugin`. Instale o ZIP de `build/distributions/` pelo diálogo de plugins. Abra **Tools → WITCheck** e informe o caminho do JAR.
+- **IntelliJ IDEA.** Em `ide/intellij`, use JDK 21 e execute `gradle buildPlugin`. Instale o ZIP de `build/distributions/` pelo diálogo de plugins. Abra um arquivo Java versionado. Os botões aparecem acima do editor. Informe o JAR quando usar a ferramenta pela primeira vez. Para trocar o JAR, use **Tools → WITCheck → Configure CLI JAR**.
 - **VS Code.** Em `ide/vscode`, execute `npx @vscode/vsce package`. Instale o arquivo `.vsix` com **Extensions → Install from VSIX**. Configure `witcheck.cliJar` com o caminho absoluto do JAR e use a paleta de comandos. A extensão requer um workspace confiável.
 
 As duas integrações oferecem inspeção, comparação, histórico e geração optativa. Use um checkout Git no workspace e uma política `.witcheck.yml` confiável. As extensões executam a CLI sobre os commits. Salve suas alterações em um commit antes de analisá-las.
+
+### Atalhos no editor do IntelliJ
+
+| Botão | Resultado |
+| --- | --- |
+| **Analisar arquivo** | Exibe condições inferidas, exemplos e grafo para os métodos do arquivo aberto no commit atual. |
+| **Histórico de commits** | Usa o intervalo informado para localizar o commit que introduziu ou removeu cada caminho no módulo. |
+| **Comparar PR** | Busca o PR por número no remoto GitHub `origin` e compara o seu head com a base comum da branch de destino informada. Escolha a diferença acumulada ou a trilha por commit. |
+
+A comparação de PR usa as credenciais Git já configuradas e grava referências de análise em `refs/witcheck/`. Ela preserva a branch em uso e a árvore de trabalho. Para um PR que exige credenciais, confira se `git fetch origin` funciona no terminal. A trilha por commit usa o primeiro pai. Em uma história de merge para a qual a base comum fique fora dessa cadeia, use a diferença acumulada.
+
+No relatório, uma condição é a pré-condição que o WIT inferiu para o tipo de exceção. A linha associa a condição a possíveis nós de lançamento. Arestas laranja são entradas possíveis de tratadores. Esses elementos estruturais ajudam a localizar trechos para revisão. A evidência de execução e o oráculo ficam nos relatórios de diagnóstico.
 
 ## Publicação
 

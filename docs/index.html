@@ -143,15 +143,16 @@ jobs:
   &lt;/plugins&gt;
 &lt;/build&gt;</pre></div>
 <h3>IntelliJ IDEA e VS Code</h3>
-<p>No IntelliJ, instale o ZIP construído em <code>ide/intellij</code> e abra <strong>Tools → WITCheck</strong>. No VS Code, instale o VSIX de <code>ide/vscode</code>, configure <code>witcheck.cliJar</code> e procure <strong>WITCheck</strong> na paleta. As extensões chamam o mesmo JAR executável. Faça commit das alterações locais para que elas entrem na análise.</p>
+<p>No IntelliJ, instale o ZIP construído em <code>ide/intellij</code> e abra um arquivo Java. Use <strong>Analisar arquivo</strong>, <strong>Histórico de commits</strong> ou <strong>Comparar PR</strong> na barra acima do editor. As ações também ficam disponíveis no menu <strong>Tools → WITCheck</strong>. No VS Code, instale o VSIX de <code>ide/vscode</code>, configure <code>witcheck.cliJar</code> e procure <strong>WITCheck</strong> na paleta. As extensões chamam o mesmo JAR executável. Faça commit das alterações locais para que elas entrem na análise.</p>
 <p><a href="https://github.com/marcelomamorim/wit-check/blob/main/docs/integracoes.md">Instalação e opções</a> · <a href="https://github.com/marcelomamorim/wit-check/blob/main/docs/publicacao.md">Publicação no Central e nos marketplaces</a></p>
 </section>
 <section id="historico">
 <h2>Explore os caminhos de exceção por commit</h2>
 <ol class="flow">
-<li><strong>Inspecione uma revisão.</strong> O <code>expaths.html</code> mostra o grafo de fluxo de controle do bytecode, com arestas normais e possíveis associações com tratadores. O <code>expaths.json</code> preserva a evidência estruturada.</li>
+<li><strong>Inspecione uma revisão.</strong> O <code>expaths.html</code> mostra o grafo de fluxo de controle do bytecode, com arestas normais e possíveis associações com tratadores. Amplie o grafo, selecione os nós e use a linha da pré-condição para localizar lançamentos. O <code>expaths.json</code> preserva a evidência estruturada.</li>
 <li><strong>Compare revisões.</strong> Veja quais condições o WIT inferiu em cada lado, o tipo de exceção associado e exemplos de entradas quando disponíveis.</li>
-<li><strong>Percorra o histórico.</strong> O <code>history.html</code> e o <code>history.json</code> registram caminhos adicionados ou removidos em cada comparação com o primeiro pai. A base precisa estar na mesma cadeia de primeiros pais. Cada consulta analisa até 100 commits.</li>
+<li><strong>Percorra o histórico.</strong> O <code>history.html</code> e o <code>history.json</code> registram caminhos adicionados ou removidos em cada comparação com o primeiro pai. Pesquise a condição, o método, a exceção ou o SHA e filtre caminhos adicionados ou removidos. A base precisa estar na mesma cadeia de primeiros pais. Cada consulta analisa até 100 commits.</li>
+<li><strong>Investigue um PR.</strong> Informe o número do PR no remoto <code>origin</code> e a branch de destino. Abra a diferença acumulada ou procure o commit que introduziu cada caminho.</li>
 <li><strong>Selecione testes para gerar.</strong> Use <code>--selection all</code> para caminhos com <code>maybe: false</code> ou <code>--selection uncovered</code> para caminhos associados a uma lacuna de alcance medida. Uma medição inconclusiva fica fora dessa segunda seleção.</li>
 </ol>
 <p>Execute os comandos em um checkout do projeto Java com o JAR da CLI em <code>WITCHECK_CLI</code>. Cada comando grava um relatório em uma pasta diferente. <code>--dry-run</code> permite inspecionar a seleção de caminhos sem consultar um modelo.</p>
