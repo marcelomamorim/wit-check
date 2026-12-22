@@ -16,9 +16,71 @@ function filter() {
   }
   document.querySelector('#result-count').textContent = count + ' de ' + items.length + ' resultados';
 }
-query.addEventListener('input', filter);
-change?.addEventListener('change', filter);
-filter();
+const explorer = document.querySelector('[data-explorer]');
+if (!explorer) {
+  query?.addEventListener('input', filter);
+  change?.addEventListener('change', filter);
+  if (query) filter();
+}
+
+function setupMethods() {
+  if (!explorer) return;
+  const methods = [...explorer.querySelectorAll('[data-method]')];
+  const links = [...explorer.querySelectorAll('[data-method-link]')];
+  const empty = explorer.querySelector('.empty-methods');
+  const index = methods.map(panel => [...panel.querySelectorAll('.method-header, .path-card')]
+    .map(element => element.textContent).join(' ').normalize('NFC').toLocaleLowerCase());
+  let selected = -1;
+
+  function revision(panel, requested) {
+    const revisions = [...panel.querySelectorAll('[data-revision]')];
+    const current = revisions.find(item => item.dataset.revision === requested) ||
+      revisions.find(item => item.dataset.revision === 'after') || revisions[0];
+    if (!current) return;
+    for (const item of revisions) item.hidden = item !== current;
+    for (const button of panel.querySelectorAll('[data-revision-target]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.revisionTarget === current.dataset.revision));
+    }
+    panel.dataset.selectedRevision = current.dataset.revision;
+    current.querySelector('.flow')?.dispatchEvent(new Event('graph-visible'));
+  }
+
+  function activate(position) {
+    selected = position;
+    methods.forEach((panel, i) => { panel.hidden = i !== position; });
+    links.forEach((link, i) => {
+      if (i === position) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+    if (position >= 0) revision(methods[position], methods[position].dataset.selectedRevision);
+  }
+
+  function filterMethods(preferred) {
+    const terms = query.value.normalize('NFC').toLocaleLowerCase().trim().split(/\s+/);
+    const matching = index.flatMap((text, i) => terms.every(term => text.includes(term)) ? [i] : []);
+    const visible = new Set(matching);
+    links.forEach((link, i) => { link.hidden = !visible.has(i); });
+    document.querySelector('#result-count').textContent = matching.length + ' de ' + methods.length;
+    empty.hidden = matching.length > 0 || methods.length === 0;
+    activate(matching.includes(preferred) ? preferred : (matching[0] ?? -1));
+  }
+
+  for (const [position, link] of links.entries()) {
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      activate(position);
+      history.replaceState(null, '', link.hash);
+      if (matchMedia('(max-width: 760px)').matches) {
+        methods[position].scrollIntoView({block: 'start'});
+      }
+    });
+    for (const button of methods[position].querySelectorAll('[data-revision-target]')) {
+      button.addEventListener('click', () => revision(methods[position], button.dataset.revisionTarget));
+    }
+  }
+  query.addEventListener('input', () => filterMethods(selected));
+  filterMethods(methods.findIndex(panel => '#' + panel.id === location.hash));
+}
 
 const ns = 'http://www.w3.org/2000/svg';
 
@@ -69,17 +131,19 @@ function installGraph(flow, index) {
   const mode = flow.querySelector('.graph-mode');
   const handlers = flow.querySelector('[data-handlers]');
   const id = 'cfg-arrow-' + index;
-  let frame, blocks, cards, edges, width, height, zoom, selected;
-  const clear = () => { selected = undefined; };
+  const zoomValue = flow.querySelector('.zoom-value');
+  let frame, blocks, cards, edges, width, height, zoom, selected, routeTarget;
+  const clear = () => { selected = undefined; routeTarget = undefined; };
 
   function scale(value) {
     zoom = Math.max(.25, Math.min(2.5, value));
     frame.setAttribute('width', width * zoom);
     frame.setAttribute('height', height * zoom);
+    if (zoomValue) zoomValue.textContent = Math.round(zoom * 100) + '%';
   }
 
   function fit() {
-    scale(Math.min(1, (pane.clientWidth - 4) / width));
+    scale(Math.min(1, (pane.clientWidth - 8) / width, Math.max(.65, (pane.clientHeight - 8) / height)));
     pane.scrollTo(0, 0);
   }
 
@@ -121,12 +185,34 @@ function installGraph(flow, index) {
     }
   }
 
-  function highlight(found, scroll = false) {
+  function pathFromEntry(target) {
+    const entry = blocks.find(block => block.nodes.some(node => node.tags.includes('ENTRY'))) || blocks[0];
+    const previous = new Map([[entry, null]]);
+    const queue = [entry];
+    for (let i = 0; i < queue.length && !previous.has(target); i++) {
+      for (const successor of queue[i].normal) {
+        if (previous.has(successor)) continue;
+        previous.set(successor, queue[i]);
+        queue.push(successor);
+      }
+    }
+    if (!previous.has(target)) return [];
+    const path = [];
+    for (let node = target; node; node = previous.get(node)) path.push(node);
+    return path.reverse();
+  }
+
+  function highlight(found, scroll = false, route = false) {
     selected = found;
-    const visible = new Set(found);
+    routeTarget = route && found.length === 1 ? found[0] : undefined;
+    const chain = routeTarget ? pathFromEntry(routeTarget) : [];
+    const pair = new Map(chain.slice(1).map((block, i) => [block, chain[i]]));
+    const visible = new Set([...found, ...chain]);
     for (const edge of edges) {
+      const onPath = !edge.exceptional && pair.get(edge.to) === edge.from;
       const isNearby = found.includes(edge.from) || found.includes(edge.to);
-      edge.element.classList.toggle('dimmed', found.length > 0 && !isNearby);
+      edge.element.classList.toggle('route', onPath);
+      edge.element.classList.toggle('dimmed', found.length > 0 && !isNearby && !onPath);
       if (isNearby && (!edge.exceptional || handlers.checked)) {
         visible.add(edge.from);
         visible.add(edge.to);
@@ -134,10 +220,17 @@ function installGraph(flow, index) {
     }
     for (const [block, node] of cards) {
       node.classList.toggle('active', found.includes(block));
+      node.classList.toggle('route-node', chain.includes(block));
       node.classList.toggle('dimmed', found.length > 0 && !visible.has(block));
     }
     if (found.length) {
       showDetails(found[0]);
+      if (chain.length > 0) {
+        const caption = document.createElement('p');
+        caption.className = 'route-caption';
+        caption.textContent = 'Rota estrutural desde a entrada · ' + chain.length + ' bloco(s). O alcance é medido separadamente.';
+        note.prepend(caption);
+      }
       if (scroll) {
         const block = found[0];
         pane.scrollTo(Math.max(0, (block.x + 94) * zoom - pane.clientWidth / 2),
@@ -220,19 +313,25 @@ function installGraph(flow, index) {
     highlight([]);
   }
 
-  flow.addEventListener('toggle', () => { if (flow.open && !frame) render(); });
+  flow.addEventListener('graph-visible', () => { if (!frame) render(); });
   mode.addEventListener('change', render);
   handlers.addEventListener('change', () => {
     pane.classList.toggle('hide-handlers', !handlers.checked);
-    highlight(selected || []);
+    highlight(selected || [], false, Boolean(routeTarget));
   });
   for (const button of flow.querySelectorAll('[data-zoom]')) {
     button.addEventListener('click', () => {
       if (button.dataset.zoom === 'reset') {
         fit();
         highlight([]);
+        for (const trigger of flow.closest('.version').querySelectorAll('[data-highlight]')) {
+          trigger.setAttribute('aria-pressed', 'false');
+        }
       } else {
+        const x = (pane.scrollLeft + pane.clientWidth / 2) / zoom;
+        const y = (pane.scrollTop + pane.clientHeight / 2) / zoom;
         scale(zoom * (button.dataset.zoom === 'in' ? 1.25 : .8));
+        pane.scrollTo(x * zoom - pane.clientWidth / 2, y * zoom - pane.clientHeight / 2);
       }
     });
   }
@@ -254,15 +353,21 @@ function installGraph(flow, index) {
 
   for (const button of flow.closest('.version').querySelectorAll('[data-highlight]')) {
     button.addEventListener('click', () => {
-      flow.open = true;
       if (!frame) render();
+      for (const trigger of flow.closest('.version').querySelectorAll('[data-highlight]')) {
+        trigger.setAttribute('aria-pressed', String(trigger === button));
+      }
       const line = Number(button.dataset.highlight);
       const found = blocks.filter(block => block.nodes.some(node => node.line === line && node.tags.includes('ATHROW')));
-      highlight(found, true);
+      highlight(found, true, true);
       if (found.length === 0) note.textContent = 'Nenhuma instrução de lançamento foi mapeada a essa linha neste método.';
-      flow.scrollIntoView({block:'nearest', inline:'nearest'});
+      if (matchMedia('(max-width: 760px)').matches) {
+        flow.scrollIntoView({block:'start', inline:'nearest'});
+      }
     });
   }
 }
 
 for (const [index, flow] of [...document.querySelectorAll('.flow')].entries()) installGraph(flow, index);
+
+setupMethods();

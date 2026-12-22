@@ -180,67 +180,144 @@ final class Expaths {
 
   static void write(Path out, JsonObject report) throws IOException {
     var methods = new JsonArray();
+    var changes = rows(report, "changes");
     var page = new StringBuilder(header("Caminhos excepcionais e CFG"));
-    page.append("<p>Explore as condições inferidas pelo WIT e o grafo de fluxo de controle do bytecode. "
-        + "Um nó de lançamento ou uma aresta de tratamento indica uma possibilidade estrutural.</p>");
-    renderGeneration(page, object(report, "generation"));
-    filters(page, "Método, exceção ou condição", false, "expaths.json");
-    for (var row : rows(report, "changes")) {
-      var method = new JsonObject();
-      String key = str(row, "key");
-      method.addProperty("method", key);
-      page.append("<section data-item><h2>").append(esc(key)).append("</h2>");
-      if (object(row, "before").size() != 0 && object(row, "after").size() != 0) {
-        var diff = new JsonArray();
-        delta(diff, row, str(report, "head"), str(report, "base"));
-        method.add("changes", diff);
-        if (!diff.isEmpty()) {
-          page.append("<details open><summary>Mudanças inferidas</summary>");
-          for (var entry : diff) {
-            var event = entry.getAsJsonObject();
-            String change = str(event, "change");
-            page.append("<article data-change=\"").append(esc(change)).append("\"><span class=\"badge\">")
-                .append(change.equals("added") ? "Adicionado" : "Removido").append("</span>");
-            describePath(page, event);
-            page.append("</article>");
-          }
-          page.append("</details>");
-        }
-      }
-      for (String side : List.of("before", "after")) {
-        var source = object(row, side);
-        var version = new JsonObject();
-        var expaths = new JsonArray();
-        for (var path : paths(source)) expaths.add(path);
-        version.add("paths", expaths);
-        version.add("cfg", source.has("cfg") ? source.get("cfg") : new JsonArray());
-        method.add(side, version);
-        if (source.size() == 0) continue;
-        page.append("<details ").append(side.equals("after") ? "open" : "").append("><summary>")
-            .append(side.equals("after") ? "Depois" : "Antes").append(" · ").append(expaths.size())
-            .append(" caminho(s)</summary><div class=\"version\">");
-        for (var path : rows(version, "paths")) {
-          page.append("<article>");
-          describePath(page, path);
-          if (str(path, "throwingLine").matches("[1-9][0-9]*"))
-            page.append("<button type=\"button\" data-highlight=\"").append(esc(str(path, "throwingLine")))
-                .append("\">Localizar lançamento no grafo</button>");
-          page.append("</article>");
-        }
-        if (expaths.isEmpty()) page.append("<p>Nenhuma condição de exceção foi inferida.</p>");
-        page.append("<details class=\"flow\"><summary>Explorar o grafo</summary>");
-        graph(page, rows(version, "cfg"));
-        page.append("</details></div></details>");
-      }
-      methods.add(method);
-      page.append("</section>");
+    page.append("<div class=\"summary-bar\"><p><strong>").append(changes.size())
+        .append(changes.size() == 1 ? "</strong> método analisado</p>" : "</strong> métodos analisados</p>");
+    for (String side : List.of("base", "head")) {
+      String revision = str(report, side);
+      if (revision.isBlank() || side.equals("base") && revision.equals(str(report, "head"))) continue;
+      page.append("<p>").append(side.equals("base") ? "Base " : "Revisão ")
+          .append("<code title=\"").append(esc(revision)).append("\">")
+          .append(esc(revision.substring(0, Math.min(12, revision.length())))).append("</code></p>");
     }
+    page.append("<a href=\"expaths.json\">Exportar JSON</a>");
+    if (report.has("generation")) page.append("<a href=\"#generation\">Geração de testes</a>");
+    page.append("</div><div class=\"report-layout\" data-explorer>");
+    page.append("""
+        <aside class="method-sidebar">
+          <label class="search-label" for="search">Métodos</label>
+          <input id="search" type="search" placeholder="Método, tipo ou condição">
+          <p id="result-count" aria-live="polite"></p>
+          <nav aria-label="Métodos do relatório" class="method-list">
+        """);
+    for (int i = 0; i < changes.size(); i++) {
+      var row = changes.get(i);
+      var current = object(row, "after");
+      if (current.isEmpty()) current = object(row, "before");
+      page.append("<a href=\"#method-").append(i).append("\" data-method-link><strong>")
+          .append(esc(methodName(current, str(row, "key")))).append("</strong><small>")
+          .append(esc(str(current, "owner"))).append(" · ").append(paths(current).size())
+          .append(" caminho(s)</small></a>");
+    }
+    page.append("</nav></aside><div class=\"work-area\">"
+        + "<p class=\"empty-methods\" hidden>Nenhum método corresponde à pesquisa.</p>");
+    if (changes.isEmpty()) page.append("<p>Nenhum método disponível nesta execução.</p>");
+    for (int i = 0; i < changes.size(); i++) {
+      methods.add(renderMethod(page, report, changes.get(i), i));
+    }
+    page.append("</div></div>");
+    renderGeneration(page, object(report, "generation"));
+
     var result = new JsonObject();
     result.add("base", report.get("base"));
     result.add("head", report.get("head"));
     result.add("methods", methods);
     Files.writeString(out.resolve("expaths.json"), JSON.toJson(result));
     Files.writeString(out.resolve("expaths.html"), finish(page));
+  }
+
+  private static JsonObject renderMethod(StringBuilder page, JsonObject report, JsonObject row, int index) {
+    var method = new JsonObject();
+    String key = str(row, "key");
+    method.addProperty("method", key);
+    var first = object(row, "after");
+    if (first.isEmpty()) first = object(row, "before");
+    page.append("<section class=\"method-panel\" data-method id=\"method-").append(index)
+        .append("\"><div class=\"method-header\"><h2>").append(esc(methodName(first, key)))
+        .append("</h2><code>").append(esc(key)).append("</code></div>");
+    if (!object(row, "before").isEmpty() && !object(row, "after").isEmpty()) {
+      var diff = new JsonArray();
+      delta(diff, row, str(report, "head"), str(report, "base"));
+      method.add("changes", diff);
+      if (!diff.isEmpty()) {
+        page.append("<details class=\"method-changes\"><summary>Mudanças inferidas · ").append(diff.size())
+            .append("</summary>");
+        for (var entry : diff) {
+          var event = entry.getAsJsonObject();
+          String change = str(event, "change");
+          page.append("<article data-change=\"").append(esc(change)).append("\"><span class=\"badge\">")
+              .append(change.equals("added") ? "Adicionado" : "Removido").append("</span>");
+          describePath(page, event);
+          page.append("</article>");
+        }
+        page.append("</details>");
+      }
+    }
+    boolean comparison = !object(row, "before").isEmpty() && !object(row, "after").isEmpty();
+    page.append("<div class=\"revision-bar\" role=\"group\" aria-label=\"Revisões disponíveis\">");
+    for (String side : List.of("before", "after")) {
+      if (!object(row, side).isEmpty()) page.append("<button type=\"button\" data-revision-target=\"").append(side)
+          .append("\">").append(comparison ? (side.equals("after") ? "Depois" : "Antes") : "Revisão analisada").append("</button>");
+    }
+    page.append("</div>");
+    for (String side : List.of("before", "after")) {
+      var source = object(row, side);
+      var version = new JsonObject();
+      var expaths = new JsonArray();
+      paths(source).forEach(expaths::add);
+      version.add("paths", expaths);
+      version.add("cfg", source.has("cfg") ? source.get("cfg") : new JsonArray());
+      method.add(side, version);
+      if (source.isEmpty()) continue;
+      page.append("<div class=\"version\" data-revision=\"").append(side).append("\">"
+          + "<div class=\"path-list\"><h3>Caminhos excepcionais <span>").append(expaths.size())
+          .append("</span></h3>");
+      for (var path : rows(version, "paths")) renderPathCard(page, row, path, side);
+      if (expaths.isEmpty()) page.append("<p>Nenhuma condição inferida para a revisão.</p>");
+      page.append("</div><div class=\"flow\"><h3>Fluxo de controle</h3>");
+      graph(page, rows(version, "cfg"));
+      page.append("</div></div>");
+    }
+    page.append("</section>");
+    return method;
+  }
+
+  private static String methodName(JsonObject source, String key) {
+    String signature = str(source, "signature");
+    if (signature.isBlank()) return key;
+    String owner = str(source, "owner");
+    return signature.startsWith(owner + ".") ? signature.substring(owner.length() + 1) : signature;
+  }
+
+  private static void renderPathCard(StringBuilder page, JsonObject row, JsonObject path, String side) {
+    String line = str(path, "throwingLine");
+    page.append("<article class=\"path-card\">");
+    if (line.matches("[1-9][0-9]*")) page.append("<button type=\"button\" data-highlight=\"").append(esc(line))
+        .append("\" aria-label=\"Localizar lançamento no grafo, linha ").append(esc(line)).append("\">");
+    page.append("<strong class=\"exception-type\">").append(esc(str(path, "exception")))
+        .append("</strong><code class=\"condition\">").append(esc(str(path, "guard"))).append("</code>");
+    if (line.matches("[1-9][0-9]*")) page.append("<span class=\"path-jump\">Linha ").append(esc(line))
+        .append(" <span aria-hidden=\"true\">→</span></span></button>");
+    if ("true".equals(str(path, "maybe"))) page.append("<span class=\"badge uncertain\">Inferência incerta</span>");
+    if (side.equals("after")) {
+      for (var point : rows(object(row, "evidence"), "points")) {
+        if (!matches(path, point)) continue;
+        String coverage = switch (str(point, "existing")) {
+          case "true" -> "Atingido pela suíte";
+          case "false" -> "Lacuna medida";
+          default -> "Sem medição";
+        };
+        page.append("<span class=\"badge coverage-").append(esc(str(point, "existing"))).append("\">")
+            .append(esc(coverage)).append("</span>");
+        if ("MATCH".equals(str(point, "oracle"))) page.append("<span class=\"badge\">Oráculo reconhecido</span>");
+        break;
+      }
+    }
+    String examples = str(path, "z3Inputs");
+    if (!examples.isBlank()) page.append("<details><summary>Exemplos de entrada</summary><pre>")
+        .append(esc(examples)).append("</pre></details>");
+    page.append("</article>");
   }
 
   private static void renderGeneration(StringBuilder page, JsonObject generation) {
@@ -253,7 +330,7 @@ final class Expaths {
       case "validated" -> "Testes validados disponíveis.";
       default -> "Nenhum teste cumpriu todos os critérios de validação.";
     };
-    page.append("<section class=\"generation\"><h2>Geração de testes</h2><p>").append(esc(status)).append("</p>");
+    page.append("<section id=\"generation\" class=\"generation\"><h2>Geração de testes</h2><p>").append(esc(status)).append("</p>");
     if (generation.has("detail")) page.append("<p>").append(esc(str(generation, "detail"))).append("</p>");
     page.append("<p>Métodos elegíveis: ").append(esc(str(generation, "eligible")))
         .append(" · Respostas recebidas: ").append(generation.has("received") ? esc(str(generation, "received")) : "0")
@@ -302,12 +379,13 @@ final class Expaths {
           </select></label>
           <button type="button" data-zoom="in" aria-label="Ampliar grafo">+</button>
           <button type="button" data-zoom="out" aria-label="Reduzir grafo">−</button>
-          <button type="button" data-zoom="reset">Recentrar</button>
+          <output class="zoom-value" aria-label=" zoom"></output>
+          <button type="button" data-zoom="reset">Enquadrar</button>
           <label><input type="checkbox" data-handlers> Tratadores possíveis</label>
         </div>
         <div class="graph-workspace">
           <div class="viewport" tabindex="0" aria-label="Área rolável do grafo"></div>
-          <aside class="graph-note" aria-live="polite">Selecione um bloco para ver detalhes e navegar pelos sucessores.</aside>
+          <aside class="graph-note" aria-live="polite">Clique em uma condição ou em um bloco para ver suas instruções e sucessores.</aside>
         </div>
         <p class="legend"><span>Azul · fluxo normal</span><span>Laranja tracejado · tratador possível</span><span>Vermelho · lançamento explícito</span></p>
         """);
