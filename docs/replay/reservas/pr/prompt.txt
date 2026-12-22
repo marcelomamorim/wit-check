@@ -1,0 +1,161 @@
+Write one junit4 test in public class Wit458017935a186167140eTest. Use a separate @Test method for each requested path, an exact target call inside assertThrows or the framework equivalent, no main. No I/O. Isolate setup. Return Java only or ABSTAIN.
+{
+  "change_intent": "Rejeitar reservas acima da disponibilidade",
+  "target": "demo.Reserva#confirmar(II)I",
+  "before": {
+    "signature": "demo.Reserva.confirmar(int, int)",
+    "source": "public int confirmar(int vagas, int disponiveis) {\n        if (vagas <= 0) {\n            throw new IllegalArgumentException(\"Reserve pelo menos uma vaga\");\n        }\n        return disponiveis - vagas;\n    }",
+    "auxiliary_annotations": [
+      {
+        "exception": "throw new IllegalArgumentException(\"Reserve pelo menos uma vaga\");",
+        "pathCojunction": "(vagas <= 0)",
+        "simplifiedPathConjunction": "vagas <= 0",
+        "maybe": false,
+        "throwingLine": 6,
+        "callSequence": [
+          "demo.Reserva.confirmar(int, int)"
+        ],
+        "z3Inputs": "[vagas0 = 0]\n[vagas0 = -1]\n[vagas0 = -2]\n[vagas0 = -3]\n[vagas0 = -4]\n[vagas0 = -5]\n[vagas0 = -6]\n[vagas0 = -7]\n[vagas0 = -8]\n[vagas0 = -9]\n"
+      }
+    ],
+    "branches_to_sites": [
+      {
+        "src": 1,
+        "dst": 2,
+        "line": 5,
+        "existing": true
+      }
+    ],
+    "sites": [
+      {
+        "line": 6,
+        "tags": [
+          "ATHROW"
+        ],
+        "existing": true
+      }
+    ]
+  },
+  "after": {
+    "signature": "demo.Reserva.confirmar(int, int)",
+    "source": "public int confirmar(int vagas, int disponiveis) {\n        if (vagas <= 0) {\n            throw new IllegalArgumentException(\"Reserve pelo menos uma vaga\");\n        }\n        if (vagas > 4) {\n            throw new IllegalArgumentException(\"Limite de quatro vagas por reserva\");\n        }\n        if (vagas > disponiveis) {\n            throw new IllegalStateException(\"Vagas insuficientes\");\n        }\n        return disponiveis - vagas;\n    }",
+    "auxiliary_annotations": [
+      {
+        "exception": "throw new IllegalArgumentException(\"Reserve pelo menos uma vaga\");",
+        "pathCojunction": "(vagas <= 0)",
+        "simplifiedPathConjunction": "vagas <= 0",
+        "maybe": false,
+        "throwingLine": 6,
+        "callSequence": [
+          "demo.Reserva.confirmar(int, int)"
+        ],
+        "z3Inputs": "[vagas0 = 0]\n[vagas0 = -1]\n[vagas0 = -2]\n[vagas0 = -3]\n[vagas0 = -4]\n[vagas0 = -5]\n[vagas0 = -6]\n[vagas0 = -7]\n[vagas0 = -8]\n[vagas0 = -9]\n"
+      },
+      {
+        "exception": "throw new IllegalArgumentException(\"Limite de quatro vagas por reserva\");",
+        "pathCojunction": "(!(vagas <= 0)) && (vagas > 4)",
+        "simplifiedPathConjunction": "vagas > 4",
+        "maybe": false,
+        "throwingLine": 9,
+        "callSequence": [
+          "demo.Reserva.confirmar(int, int)"
+        ],
+        "z3Inputs": "[vagas0 = 5]\n[vagas0 = 6]\n[vagas0 = 7]\n[vagas0 = 8]\n[vagas0 = 9]\n[vagas0 = 10]\n[vagas0 = 11]\n[vagas0 = 12]\n[vagas0 = 13]\n[vagas0 = 14]\n"
+      },
+      {
+        "exception": "throw new IllegalStateException(\"Vagas insuficientes\");",
+        "pathCojunction": "(!(vagas <= 0)) && (!(vagas > 4)) && (vagas > disponiveis)",
+        "simplifiedPathConjunction": "vagas <= 4 && vagas > 0 && disponiveis < vagas",
+        "maybe": false,
+        "throwingLine": 12,
+        "callSequence": [
+          "demo.Reserva.confirmar(int, int)"
+        ],
+        "z3Inputs": "[disponiveis0 = 0, vagas0 = 1]\n[disponiveis0 = -1, vagas0 = 2]\n[disponiveis0 = -2, vagas0 = 1]\n[disponiveis0 = -3, vagas0 = 1]\n[disponiveis0 = -4, vagas0 = 1]\n[disponiveis0 = -5, vagas0 = 1]\n[disponiveis0 = -6, vagas0 = 1]\n[disponiveis0 = -7, vagas0 = 1]\n[disponiveis0 = -8, vagas0 = 1]\n[disponiveis0 = -9, vagas0 = 1]\n"
+      }
+    ],
+    "branches_to_sites": [
+      {
+        "src": 1,
+        "dst": 2,
+        "line": 5,
+        "existing": true
+      },
+      {
+        "src": 1,
+        "dst": 7,
+        "line": 5,
+        "existing": true
+      },
+      {
+        "src": 9,
+        "dst": 10,
+        "line": 8,
+        "existing": false
+      },
+      {
+        "src": 9,
+        "dst": 15,
+        "line": 8,
+        "existing": true
+      },
+      {
+        "src": 17,
+        "dst": 18,
+        "line": 11,
+        "existing": false
+      }
+    ],
+    "sites": [
+      {
+        "line": 6,
+        "tags": [
+          "ATHROW"
+        ],
+        "existing": true
+      },
+      {
+        "line": 9,
+        "tags": [
+          "ATHROW"
+        ],
+        "existing": false
+      },
+      {
+        "line": 12,
+        "tags": [
+          "ATHROW"
+        ],
+        "existing": false
+      }
+    ]
+  }
+}
+Measured gaps / mutants: {"added": [["IllegalArgumentException", "vagas > 4"], ["IllegalStateException", "vagas <= 4 && vagas > 0 && disponiveis < vagas"]], "points": [{"node": 6, "line": 6, "existing": true, "exception": "IllegalArgumentException", "guard": "vagas <= 0", "checks": {"[engine:junit-vintage]/[runner:demo.ReservaTest]/[test:quantidadeInvalida(demo.ReservaTest)]": "INCONCLUSIVE"}}, {"node": 14, "line": 9, "existing": false, "exception": "IllegalArgumentException", "guard": "vagas > 4", "checks": {}}, {"node": 22, "line": 12, "existing": false, "exception": "IllegalStateException", "guard": "vagas <= 4 && vagas > 0 && disponiveis < vagas", "checks": {}}], "survivors": []}
+Required exception paths. Exercise each listed condition and verify the expected exception:
+[
+  {
+    "exception": "IllegalArgumentException",
+    "pathCojunction": "(!(vagas \u003c\u003d 0)) \u0026\u0026 (vagas \u003e 4)",
+    "simplifiedPathConjunction": "vagas \u003e 4",
+    "maybe": false,
+    "throwingLine": 9,
+    "callSequence": [
+      "demo.Reserva.confirmar(int, int)"
+    ],
+    "z3Inputs": "[vagas0 \u003d 5]\n[vagas0 \u003d 6]\n[vagas0 \u003d 7]\n[vagas0 \u003d 8]\n[vagas0 \u003d 9]\n[vagas0 \u003d 10]\n[vagas0 \u003d 11]\n[vagas0 \u003d 12]\n[vagas0 \u003d 13]\n[vagas0 \u003d 14]\n",
+    "guard": "vagas \u003e 4"
+  },
+  {
+    "exception": "IllegalStateException",
+    "pathCojunction": "(!(vagas \u003c\u003d 0)) \u0026\u0026 (!(vagas \u003e 4)) \u0026\u0026 (vagas \u003e disponiveis)",
+    "simplifiedPathConjunction": "vagas \u003c\u003d 4 \u0026\u0026 vagas \u003e 0 \u0026\u0026 disponiveis \u003c vagas",
+    "maybe": false,
+    "throwingLine": 12,
+    "callSequence": [
+      "demo.Reserva.confirmar(int, int)"
+    ],
+    "z3Inputs": "[disponiveis0 \u003d 0, vagas0 \u003d 1]\n[disponiveis0 \u003d -1, vagas0 \u003d 2]\n[disponiveis0 \u003d -2, vagas0 \u003d 1]\n[disponiveis0 \u003d -3, vagas0 \u003d 1]\n[disponiveis0 \u003d -4, vagas0 \u003d 1]\n[disponiveis0 \u003d -5, vagas0 \u003d 1]\n[disponiveis0 \u003d -6, vagas0 \u003d 1]\n[disponiveis0 \u003d -7, vagas0 \u003d 1]\n[disponiveis0 \u003d -8, vagas0 \u003d 1]\n[disponiveis0 \u003d -9, vagas0 \u003d 1]\n",
+    "guard": "vagas \u003c\u003d 4 \u0026\u0026 vagas \u003e 0 \u0026\u0026 disponiveis \u003c vagas"
+  }
+]

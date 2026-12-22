@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PR #12 · Limites de reserva · WITCheck</title>
+  <link rel="icon" href="../../../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="example.css">
+  <script defer src="example.js"></script>
+</head>
+<body>
+  <main>
+    <nav aria-label="Navegação do exemplo"><a href="../expaths.html">← Relatório de reservas</a><a href="../../../">Documentação</a></nav>
+    <header>
+      <p class="kicker">PR simulado #12 · WITCheck</p>
+      <h1>Limitar reservas por pedido e por disponibilidade</h1>
+      <p>O PR adiciona duas validações a <code>Reserva.confirmar(int, int)</code>. A suíte original continua passando. O WITCheck identifica os novos caminhos e valida dois testes que exercitam esses lançamentos.</p>
+      <div class="tools"><a href="expaths.html">Explorar o grafo deste PR →</a><a href="generation.json">Baixar evidência JSON</a></div>
+    </header>
+
+    <section aria-labelledby="mudanca">
+      <h2 id="mudanca">Antes e depois</h2>
+      <div class="split">
+        <figure><figcaption><strong>Antes</strong> <code>e77dc8a99178</code></figcaption><pre><code><span class="line"><b aria-hidden="true">4</b>public int confirmar(int vagas, int disponiveis) {</span><span class="line"><b aria-hidden="true">5</b>        if (vagas &lt;= 0) {</span><span class="line"><b aria-hidden="true">6</b>            throw new IllegalArgumentException(&quot;Reserve pelo menos uma vaga&quot;);</span><span class="line"><b aria-hidden="true">7</b>        }</span><span class="line"><b aria-hidden="true">8</b>        return disponiveis - vagas;</span><span class="line"><b aria-hidden="true">9</b>    }</span></code></pre></figure>
+        <figure><figcaption><strong>Depois</strong> <code>fcb7b3a2be42</code></figcaption><pre><code><span class="line"><b aria-hidden="true">4</b>public int confirmar(int vagas, int disponiveis) {</span><span class="line"><b aria-hidden="true">5</b>        if (vagas &lt;= 0) {</span><span class="line"><b aria-hidden="true">6</b>            throw new IllegalArgumentException(&quot;Reserve pelo menos uma vaga&quot;);</span><span class="line"><b aria-hidden="true">7</b>        }</span><span class="line added focus" data-evidence="limit"><b aria-hidden="true">8</b>        if (vagas &gt; 4) {</span><span class="line added focus" data-evidence="limit"><b aria-hidden="true">9</b>            throw new IllegalArgumentException(&quot;Limite de quatro vagas por reserva&quot;);</span><span class="line added focus" data-evidence="limit"><b aria-hidden="true">10</b>        }</span><span class="line added" data-evidence="availability"><b aria-hidden="true">11</b>        if (vagas &gt; disponiveis) {</span><span class="line added" data-evidence="availability"><b aria-hidden="true">12</b>            throw new IllegalStateException(&quot;Vagas insuficientes&quot;);</span><span class="line added" data-evidence="availability"><b aria-hidden="true">13</b>        }</span><span class="line"><b aria-hidden="true">14</b>        return disponiveis - vagas;</span><span class="line"><b aria-hidden="true">15</b>    }</span></code></pre></figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="caminhos">
+      <h2 id="caminhos">Caminhos introduzidos</h2>
+      <p>Selecione uma condição para localizar a guarda, o lançamento e a asserção correspondente.</p>
+      <div class="paths" role="group" aria-label="Caminhos do PR">
+        <button type="button" data-path="limit" data-summary="Linha 9 no head · a suíte original não alcançou o lançamento · o teste novo alcançou e verificou o tipo." aria-pressed="true">
+          <strong>Limite por reserva</strong><code>vagas &gt; 4</code>
+          <span>IllegalArgumentException · 770f9be</span>
+        </button>
+        <button type="button" data-path="availability" data-summary="Linha 12 no head · a suíte original não alcançou o lançamento · o teste novo alcançou e verificou o tipo." aria-pressed="false">
+          <strong>Disponibilidade insuficiente</strong><code>vagas &lt;= 4 &amp;&amp; vagas &gt; 0 &amp;&amp; disponiveis &lt; vagas</code>
+          <span>IllegalStateException · fcb7b3a</span>
+        </button>
+      </div>
+      <p id="selection" class="selection" aria-live="polite">Linha 9 no head · a suíte original não alcançou o lançamento · o teste novo alcançou e verificou o tipo.</p>
+    </section>
+
+    <section aria-labelledby="teste">
+      <h2 id="teste">Teste gerado e validação</h2>
+      <p>O provedor simulado devolveu uma classe JUnit 4 com dois testes. O executor compilou e rodou a mesma classe nas duas revisões, com e sem sondas.</p>
+      <div class="trial">
+        <figure class="test"><figcaption><strong>Wit458017935a186167140eTest.java</strong><a href="validated/src/test/java/demo/Wit458017935a186167140eTest.java" download>Baixar Java</a></figcaption><pre><code><span class="line"><b aria-hidden="true">1</b>package demo;</span><span class="line"><b aria-hidden="true">2</b></span><span class="line"><b aria-hidden="true">3</b>import org.junit.Test;</span><span class="line"><b aria-hidden="true">4</b>import static org.junit.Assert.assertThrows;</span><span class="line"><b aria-hidden="true">5</b></span><span class="line"><b aria-hidden="true">6</b>public class Wit458017935a186167140eTest {</span><span class="line"><b aria-hidden="true">7</b>    @Test</span><span class="line"><b aria-hidden="true">8</b>    public void rejeitaMaisDeQuatroVagas() {</span><span class="line"><b aria-hidden="true">9</b>        Reserva reserva = new Reserva();</span><span class="line focus" data-evidence="limit"><b aria-hidden="true">10</b>        assertThrows(IllegalArgumentException.class, () -&gt; reserva.confirmar(5, 8));</span><span class="line"><b aria-hidden="true">11</b>    }</span><span class="line"><b aria-hidden="true">12</b></span><span class="line"><b aria-hidden="true">13</b>    @Test</span><span class="line"><b aria-hidden="true">14</b>    public void rejeitaQuandoNaoHaVagasSuficientes() {</span><span class="line"><b aria-hidden="true">15</b>        Reserva reserva = new Reserva();</span><span class="line" data-evidence="availability"><b aria-hidden="true">16</b>        assertThrows(IllegalStateException.class, () -&gt; reserva.confirmar(3, 2));</span><span class="line"><b aria-hidden="true">17</b>    }</span><span class="line"><b aria-hidden="true">18</b>}</span></code></pre></figure>
+        <div class="results">
+          <div><h3>Antes · 2 falhas de asserção</h3><p>As chamadas retornaram normalmente. <code>assertThrows</code> falhou ao esperar as exceções introduzidas pelo PR.</p></div>
+          <div><h3>Depois · 2 testes passaram</h3><p>Cada teste alcançou o próprio lançamento e verificou o tipo esperado. As execuções instrumentadas concordaram com as normais.</p></div>
+          <div><h3><code>BEHAVIOR_CHANGE</code></h3><p>A diferença observada é compatível com a intenção do PR. A suíte original passou em ambas as revisões.</p></div>
+        </div>
+      </div>
+      <div class="tools"><a href="prompt.txt">Ver prompt enviado ao provedor simulado</a><a href="expaths.html">Ver grafo e resultado da geração</a></div>
+    </section>
+  </main>
+</body>
+</html>

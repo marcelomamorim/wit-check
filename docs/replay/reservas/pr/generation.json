@@ -1,0 +1,82 @@
+{
+  "selection": "uncovered",
+  "eligible": 1,
+  "status": "validated",
+  "provider": "local",
+  "model": "fixture-pr-12",
+  "results": "attempt-1",
+  "received": 1,
+  "skipped": 0,
+  "accepted": [
+    "validated/src/test/java/demo/Wit458017935a186167140eTest.java"
+  ],
+  "outcomes": [
+    {
+      "method": "demo.Reserva#confirmar(II)I",
+      "result": "BEHAVIOR_CHANGE",
+      "validated": true,
+      "evidence": {
+        "added": [
+          [
+            "IllegalArgumentException",
+            "vagas \u003e 4"
+          ],
+          [
+            "IllegalStateException",
+            "vagas \u003c\u003d 4 \u0026\u0026 vagas \u003e 0 \u0026\u0026 disponiveis \u003c vagas"
+          ]
+        ],
+        "points": [
+          {
+            "node": 6,
+            "line": 6,
+            "existing": true,
+            "exception": "IllegalArgumentException",
+            "guard": "vagas \u003c\u003d 0",
+            "checks": {
+              "[engine:junit-vintage]/[runner:demo.ReservaTest]/[test:quantidadeInvalida(demo.ReservaTest)]": "INCONCLUSIVE"
+            },
+            "generated": false,
+            "oracle": "NOT_EVALUATED"
+          },
+          {
+            "node": 14,
+            "line": 9,
+            "existing": false,
+            "exception": "IllegalArgumentException",
+            "guard": "vagas \u003e 4",
+            "checks": {},
+            "generated": true,
+            "oracle": "MATCH",
+            "generated_checks": {
+              "[engine:junit-vintage]/[runner:demo.Wit458017935a186167140eTest]/[test:rejeitaMaisDeQuatroVagas(demo.Wit458017935a186167140eTest)]": "MATCH"
+            }
+          },
+          {
+            "node": 22,
+            "line": 12,
+            "existing": false,
+            "exception": "IllegalStateException",
+            "guard": "vagas \u003c\u003d 4 \u0026\u0026 vagas \u003e 0 \u0026\u0026 disponiveis \u003c vagas",
+            "checks": {},
+            "generated": true,
+            "oracle": "MATCH",
+            "generated_checks": {
+              "[engine:junit-vintage]/[runner:demo.Wit458017935a186167140eTest]/[test:rejeitaQuandoNaoHaVagasSuficientes(demo.Wit458017935a186167140eTest)]": "MATCH"
+            }
+          }
+        ],
+        "survivors": []
+      },
+      "before_test": {
+        "status": "ASSERTION",
+        "test_count": 2,
+        "detail": "g.reflect.Method.invoke(Method.java:569)\nWITCHECK-END [engine:junit-vintage]/[runner:demo.Wit458017935a186167140eTest]/[test:rejeitaMaisDeQuatroVagas(demo.Wit458017935a186167140eTest)]\nWITCHECK-FAIL ASSERTION\t[engine:junit-vintage]/[runner:demo.Wit458017935a186167140eTest]/[test:rejeitaQuandoNaoHaVagasSuficientes(demo.Wit458017935a186167140eTest)]\njava.lang.AssertionError: expected java.lang.IllegalStateException to be thrown, but nothing was thrown\n\tat org.junit.Assert.assertThrows(Assert.java:1028)\n\tat org.junit.Assert.assertThrows(Assert.java:981)\n\tat demo.Wit458017935a186167140eTest.rejeitaQuandoNaoHaVagasSuficientes(Wit458017935a186167140eTest.java:16)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:569)\nWITCHECK-END [engine:junit-vintage]/[runner:demo.Wit458017935a186167140eTest]/[test:rejeitaQuandoNaoHaVagasSuficientes(demo.Wit458017935a186167140eTest)]\nWITCHECK-COUNT 2\n"
+      },
+      "after_test": {
+        "status": "PASS",
+        "test_count": 2
+      }
+    }
+  ]
+}
