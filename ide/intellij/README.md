@@ -6,6 +6,6 @@ Build the IntelliJ distribution with JDK 21 and Gradle 8.12+ using `gradle build
 
 [WITCheck documentation](https://marcelomamorim.github.io/wit-check/)
 
-Abra um Java versionado para usar **Analisar arquivo**, **Histórico de commits** e **Comparar PR** acima do editor. A primeira ação pede o JAR da CLI. Use **Tools → WITCheck → Configure CLI JAR** para trocar o arquivo.
+Abra **WITCheck** na barra lateral direita e selecione um Java versionado para analisá-lo. A dependência Maven `witcheck-core` com classificador `cli` fornece o JAR executável ao IntelliJ. Projetos sem essa dependência podem configurar um JAR no painel.
 
-[Guia de uso e interpretação dos relatórios](../../docs/integracoes.md#atalhos-no-editor-do-intellij)
+[Guia de uso e integração com Maven](../../docs/integracoes.md#intellij-com-cli-declarada-no-pom)

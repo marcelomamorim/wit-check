@@ -7,7 +7,8 @@
   <description>Explore Java exception paths from the editor. Inspect control-flow graphs, search commit history and compare GitHub pull requests.</description>
   <depends>com.intellij.modules.platform</depends>
   <extensions defaultExtensionNs="com.intellij">
-    <editorNotificationProvider implementation="io.github.witcheck.idea.WitEditor"/>
+    <toolWindow id="WITCheck" anchor="right" icon="/icons/witcheck.svg"
+                factoryClass="io.github.witcheck.idea.WitToolWindow"/>
   </extensions>
   <actions>
     <group id="WitCheck.Menu" text="WITCheck" popup="true">

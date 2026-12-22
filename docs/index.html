@@ -143,7 +143,7 @@ jobs:
   &lt;/plugins&gt;
 &lt;/build&gt;</pre></div>
 <h3>IntelliJ IDEA e VS Code</h3>
-<p>No IntelliJ, instale o ZIP construído em <code>ide/intellij</code> e abra um arquivo Java. Use <strong>Analisar arquivo</strong>, <strong>Histórico de commits</strong> ou <strong>Comparar PR</strong> na barra acima do editor. As ações também ficam disponíveis no menu <strong>Tools → WITCheck</strong>. No VS Code, instale o VSIX de <code>ide/vscode</code>, configure <code>witcheck.cliJar</code> e procure <strong>WITCheck</strong> na paleta. As extensões chamam o mesmo JAR executável. Faça commit das alterações locais para que elas entrem na análise.</p>
+<p>No IntelliJ, instale o ZIP construído em <code>ide/intellij</code> e abra um arquivo Java. Abra o ícone <strong>WITCheck</strong> na barra lateral direita para <strong>Analisar arquivo ativo</strong>, consultar o <strong>Histórico de commits</strong> ou <strong>Comparar PR</strong>. Declare <code>witcheck-core</code> com o classificador <code>cli</code> no POM e sincronize o Maven para usar a CLI automaticamente. As ações também ficam disponíveis no menu <strong>Tools → WITCheck</strong>. No VS Code, instale o VSIX de <code>ide/vscode</code>, configure <code>witcheck.cliJar</code> e procure <strong>WITCheck</strong> na paleta. As extensões chamam o mesmo JAR executável. Faça commit das alterações locais para que elas entrem na análise.</p>
 <p><a href="https://github.com/marcelomamorim/wit-check/blob/main/docs/integracoes.md">Instalação e opções</a> · <a href="https://github.com/marcelomamorim/wit-check/blob/main/docs/publicacao.md">Publicação no Central e nos marketplaces</a></p>
 </section>
 <section id="historico">
