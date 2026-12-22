@@ -30,7 +30,86 @@ button,summary{cursor:pointer}button:hover{background:#e1f1ef}a{color:#075749}de
 .arrow-normal{fill:#527d9c}.arrow-exception{fill:#ab6429}.hide-handlers .cfg-edge.exception{display:none}.dimmed{opacity:.25}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.9em}.generation{border-left:4px solid var(--accent)}
 @media(max-width:680px){.graph-workspace{grid-template-columns:1fr}.graph-note{max-height:220px}.viewport{height:56vh}}
-</style><main><header><b>WITCheck</b><h1>Caminhos excepcionais e CFG</h1></header><p>Explore as condições inferidas pelo WIT e o grafo de fluxo de controle do bytecode. Um nó de lançamento ou uma aresta de tratamento indica uma possibilidade estrutural.</p><section class="generation"><h2>Geração de testes</h2><p>Testes validados disponíveis.</p><p>Métodos elegíveis: 1 · Respostas recebidas: 1 · Chamadas bloqueadas: 0</p><a href="generation.json">Diagnóstico por método em JSON</a><p><a download href="validated/src/test/java/demo/Wit458017935a186167140eTest.java">Wit458017935a186167140eTest.java</a></p><details><summary>Resultados dos candidatos</summary><ul><li>demo.Reserva#confirmar(II)I · Validado</li></ul></details></section><div class="filters"><label>Pesquisar <input type="search" id="search" placeholder="Método, exceção ou condição"></label><a href="expaths.json">Abrir JSON</a></div><p id="result-count" aria-live="polite"></p><section data-item><h2>demo.Reserva#confirmar(II)I</h2><details open><summary>Depois · 3 caminho(s)</summary><div class="version"><article><p><strong>IllegalArgumentException</strong> quando <code>vagas &lt;= 0</code></p><span class="badge">Linha 6</span><details><summary>Exemplos de entrada inferidos</summary><pre>[vagas0 = 0]
+
+/* Main report workspace. The history report continues to use the shared styles above. */
+:root { --canvas:#f4f7f8; --ink:#152b34; --accent:#17634e; --muted:#4c6269; --border:#d2dfe1; }
+[hidden] { display:none!important; }
+:focus-visible { outline:3px solid #b86e18; outline-offset:3px; }
+main:has([data-explorer]) { max-width:1536px; padding:clamp(12px,2.5vw,36px); }
+header h1 { font-size:clamp(24px,3vw,37px); letter-spacing:-.04em; }
+.summary-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px; padding:13px 0 18px; }
+.summary-bar p { margin:0; color:var(--muted); }
+.summary-bar a { margin-left:auto; font-weight:650; }
+.summary-bar a + a { margin-left:0; }
+.summary-bar code { padding:2px 5px; border-radius:4px; background:#e6eeed; }
+.report-layout { display:grid; grid-template-columns:minmax(160px,218px) minmax(0,1fr); gap:14px; align-items:start; }
+.method-sidebar, .method-panel { background:#fff; border:1px solid var(--border); border-radius:10px; }
+.method-sidebar { padding:12px; position:sticky; top:10px; }
+.search-label { font-weight:750; display:block; margin-bottom:6px; }
+.method-sidebar input { max-width:100%; width:100%; font-size:13px; padding:7px; }
+.method-sidebar #result-count { margin:6px 0; font-size:12px; }
+.method-list { display:grid; gap:3px; max-height:62vh; overflow:auto; }
+.method-list a { padding:8px; border-radius:6px; text-decoration:none; color:var(--ink); overflow-wrap:anywhere; }
+.method-list a small { display:block; color:var(--muted); }
+.method-list a:hover, .method-list a[aria-current="location"] { background:#e4f2ed; color:#154e3c; }
+.work-area { min-width:0; }
+.method-panel { padding:clamp(12px,1.8vw,22px); margin:0; }
+.method-header h2 { margin:0; line-height:1.25; font-size:clamp(19px,2.2vw,27px); letter-spacing:-.03em; }
+.method-header code { font-size:12px; }
+.method-changes { margin:10px 0; padding:6px 8px; background:#f5f8f8; border-radius:5px; }
+.revision-bar { display:flex; gap:4px; margin:13px 0; padding-bottom:7px; border-bottom:1px solid var(--border); }
+.revision-bar button { background:white; border-color:transparent; font-weight:650; padding:4px 10px; }
+.revision-bar button[aria-pressed="true"] { background:#e4f2ed; border-color:#a8c9bd; color:#145441; }
+.version { display:grid; grid-template-columns:minmax(180px,290px) minmax(0,1fr); gap:16px; }
+.version h3 { margin:0 0 9px; font-size:14px; }
+.path-list h3 span { font-size:11px; background:#ecf2f3; border-radius:20px; padding:2px 7px; margin-left:4px; }
+.path-card { border:1px solid var(--border); padding:9px; margin:0 0 8px; background:#fff; border-radius:7px; }
+.path-card button { width:100%; padding:0; border:none; text-align:left; background:transparent; border-radius:2px; }
+.path-card:has(button[aria-pressed="true"]) { border-color:#3b8b72; background:#eef8f4; box-shadow:inset 3px 0 #3b8b72; }
+.path-card:hover { border-color:#7ba99a; }
+.exception-type { display:block; overflow-wrap:anywhere; font-size:13px; }
+.condition { display:block; margin:4px 0; font-size:12px; font-weight:580; }
+.path-jump { color:var(--accent); font-size:12px; display:flex; justify-content:space-between; }
+.path-card details { margin:5px 0 0; font-size:12px; }
+.path-card pre { margin:5px 0 0; }
+.path-card .badge { border-radius:10px; font-size:11px; background:#e7f3ee; padding:1px 6px; margin:4px 4px 0 0; }
+.path-card .coverage-false { background:#fff0dd; color:#854318; }
+.path-card .coverage-, .path-card .uncertain { background:#e9eef0; color:#4a6068; }
+.flow { min-width:0; margin:0; }
+.graph-tools { font-size:12px; gap:6px; align-items:center; }
+.graph-tools label { gap:4px; }.graph-tools select { max-width:100%; }
+.graph-tools input, .graph-tools select, .graph-tools button { font-size:12px; padding:3px 6px; }
+.graph-tools button { min-width:28px; }.zoom-value { min-width:34px; color:var(--muted); }
+.graph-workspace { display:block; }
+.viewport { height:clamp(320px,45vh,470px); touch-action:pan-y; }
+.viewport svg { margin-inline:auto; }
+.graph-note { margin-top:9px; max-height:170px; font-size:13px; }
+.graph-note strong { color:var(--ink); }
+.legend { font-size:12px; margin:8px 0; gap:4px 12px; }
+.empty-methods { padding:14px; border:1px dashed var(--border); border-radius:8px; margin:0; }
+.generation { margin-top:20px; }
+@media(max-width:1000px) {
+  .report-layout { grid-template-columns:165px minmax(0,1fr); }
+  .version { grid-template-columns:minmax(146px,200px) minmax(0,1fr); gap:10px; }
+}
+@media(max-width:760px) {
+  .report-layout,.version { display:block; }
+  .method-sidebar { position:static; margin-bottom:10px; }
+  .method-list { max-height:150px; }
+  .flow { margin-top:13px; scroll-margin-top:10px; }
+  .viewport { height:55vh; }
+}
+
+.cfg-node.dimmed { opacity:.60; }
+.cfg-edge.route { stroke:#177d62; stroke-width:4; }
+.cfg-node.route-node:not(.active) rect { stroke:#3a987d; stroke-width:2; }
+.route-caption { color:#1f694f; font-weight:700; margin:0 0 6px; }
+</style><main><header><b>WITCheck</b><h1>Caminhos excepcionais e CFG</h1></header><div class="summary-bar"><p><strong>1</strong> método analisado</p><p>Revisão <code title="fcb7b3a2be42bbeb61bd8184d4788533d6804907">fcb7b3a2be42</code></p><a href="expaths.json">Exportar JSON</a><a href="#generation">Geração de testes</a></div><div class="report-layout" data-explorer><aside class="method-sidebar">
+  <label class="search-label" for="search">Métodos</label>
+  <input id="search" type="search" placeholder="Método, tipo ou condição">
+  <p id="result-count" aria-live="polite"></p>
+  <nav aria-label="Métodos do relatório" class="method-list">
+<a href="#method-0" data-method-link><strong>confirmar(int, int)</strong><small>demo.Reserva · 3 caminho(s)</small></a></nav></aside><div class="work-area"><p class="empty-methods" hidden>Nenhum método corresponde à pesquisa.</p><section class="method-panel" data-method id="method-0"><div class="method-header"><h2>confirmar(int, int)</h2><code>demo.Reserva#confirmar(II)I</code></div><div class="revision-bar" role="group" aria-label="Revisões disponíveis"><button type="button" data-revision-target="after">Revisão analisada</button></div><div class="version" data-revision="after"><div class="path-list"><h3>Caminhos excepcionais <span>3</span></h3><article class="path-card"><button type="button" data-highlight="6" aria-label="Localizar lançamento no grafo, linha 6"><strong class="exception-type">IllegalArgumentException</strong><code class="condition">vagas &lt;= 0</code><span class="path-jump">Linha 6 <span aria-hidden="true">→</span></span></button><span class="badge coverage-true">Atingido pela suíte</span><span class="badge">Oráculo reconhecido</span><details><summary>Exemplos de entrada</summary><pre>[vagas0 = 0]
 [vagas0 = -1]
 [vagas0 = -2]
 [vagas0 = -3]
@@ -40,7 +119,7 @@ button,summary{cursor:pointer}button:hover{background:#e1f1ef}a{color:#075749}de
 [vagas0 = -7]
 [vagas0 = -8]
 [vagas0 = -9]
-</pre></details><button type="button" data-highlight="6">Localizar lançamento no grafo</button></article><article><p><strong>IllegalArgumentException</strong> quando <code>vagas &gt; 4</code></p><span class="badge">Linha 9</span><details><summary>Exemplos de entrada inferidos</summary><pre>[vagas0 = 5]
+</pre></details></article><article class="path-card"><button type="button" data-highlight="9" aria-label="Localizar lançamento no grafo, linha 9"><strong class="exception-type">IllegalArgumentException</strong><code class="condition">vagas &gt; 4</code><span class="path-jump">Linha 9 <span aria-hidden="true">→</span></span></button><span class="badge coverage-false">Lacuna medida</span><span class="badge">Oráculo reconhecido</span><details><summary>Exemplos de entrada</summary><pre>[vagas0 = 5]
 [vagas0 = 6]
 [vagas0 = 7]
 [vagas0 = 8]
@@ -50,7 +129,7 @@ button,summary{cursor:pointer}button:hover{background:#e1f1ef}a{color:#075749}de
 [vagas0 = 12]
 [vagas0 = 13]
 [vagas0 = 14]
-</pre></details><button type="button" data-highlight="9">Localizar lançamento no grafo</button></article><article><p><strong>IllegalStateException</strong> quando <code>vagas &lt;= 4 &amp;&amp; vagas &gt; 0 &amp;&amp; disponiveis &lt; vagas</code></p><span class="badge">Linha 12</span><details><summary>Exemplos de entrada inferidos</summary><pre>[disponiveis0 = 0, vagas0 = 1]
+</pre></details></article><article class="path-card"><button type="button" data-highlight="12" aria-label="Localizar lançamento no grafo, linha 12"><strong class="exception-type">IllegalStateException</strong><code class="condition">vagas &lt;= 4 &amp;&amp; vagas &gt; 0 &amp;&amp; disponiveis &lt; vagas</code><span class="path-jump">Linha 12 <span aria-hidden="true">→</span></span></button><span class="badge coverage-false">Lacuna medida</span><span class="badge">Oráculo reconhecido</span><details><summary>Exemplos de entrada</summary><pre>[disponiveis0 = 0, vagas0 = 1]
 [disponiveis0 = -1, vagas0 = 2]
 [disponiveis0 = -2, vagas0 = 1]
 [disponiveis0 = -3, vagas0 = 1]
@@ -60,19 +139,20 @@ button,summary{cursor:pointer}button:hover{background:#e1f1ef}a{color:#075749}de
 [disponiveis0 = -7, vagas0 = 1]
 [disponiveis0 = -8, vagas0 = 1]
 [disponiveis0 = -9, vagas0 = 1]
-</pre></details><button type="button" data-highlight="12">Localizar lançamento no grafo</button></article><details class="flow"><summary>Explorar o grafo</summary><div class="graph-tools">
+</pre></details></article></div><div class="flow"><h3>Fluxo de controle</h3><div class="graph-tools">
   <label>Visualização <select class="graph-mode">
     <option value="blocks">Blocos e decisões</option>
     <option value="instructions">Instruções de bytecode</option>
   </select></label>
   <button type="button" data-zoom="in" aria-label="Ampliar grafo">+</button>
   <button type="button" data-zoom="out" aria-label="Reduzir grafo">−</button>
-  <button type="button" data-zoom="reset">Recentrar</button>
+  <output class="zoom-value" aria-label=" zoom"></output>
+  <button type="button" data-zoom="reset">Enquadrar</button>
   <label><input type="checkbox" data-handlers> Tratadores possíveis</label>
 </div>
 <div class="graph-workspace">
   <div class="viewport" tabindex="0" aria-label="Área rolável do grafo"></div>
-  <aside class="graph-note" aria-live="polite">Selecione um bloco para ver detalhes e navegar pelos sucessores.</aside>
+  <aside class="graph-note" aria-live="polite">Clique em uma condição ou em um bloco para ver suas instruções e sucessores.</aside>
 </div>
 <p class="legend"><span>Azul · fluxo normal</span><span>Laranja tracejado · tratador possível</span><span>Vermelho · lançamento explícito</span></p>
 <script class="cfg-data" type="application/json">[
@@ -356,7 +436,7 @@ button,summary{cursor:pointer}button:hover{background:#e1f1ef}a{color:#075749}de
     "possible_handlers": [],
     "tags": []
   }
-]</script><details><summary>Tabela de instruções e arestas</summary><table><thead><tr><th>Nó</th><th>Linha</th><th>Sucessores</th><th>Tratadores possíveis</th></tr></thead><tbody><tr><td>0</td><td>5</td><td>[1]</td><td>[]</td></tr><tr><td>1</td><td>5</td><td>[2,7]</td><td>[]</td></tr><tr><td>2</td><td>6</td><td>[3]</td><td>[]</td></tr><tr><td>3</td><td>6</td><td>[4]</td><td>[]</td></tr><tr><td>4</td><td>6</td><td>[5]</td><td>[]</td></tr><tr><td>5</td><td>6</td><td>[6]</td><td>[]</td></tr><tr><td>6</td><td>6</td><td>[]</td><td>[]</td></tr><tr><td>7</td><td>8</td><td>[8]</td><td>[]</td></tr><tr><td>8</td><td>8</td><td>[9]</td><td>[]</td></tr><tr><td>9</td><td>8</td><td>[10,15]</td><td>[]</td></tr><tr><td>10</td><td>9</td><td>[11]</td><td>[]</td></tr><tr><td>11</td><td>9</td><td>[12]</td><td>[]</td></tr><tr><td>12</td><td>9</td><td>[13]</td><td>[]</td></tr><tr><td>13</td><td>9</td><td>[14]</td><td>[]</td></tr><tr><td>14</td><td>9</td><td>[]</td><td>[]</td></tr><tr><td>15</td><td>11</td><td>[16]</td><td>[]</td></tr><tr><td>16</td><td>11</td><td>[17]</td><td>[]</td></tr><tr><td>17</td><td>11</td><td>[18,23]</td><td>[]</td></tr><tr><td>18</td><td>12</td><td>[19]</td><td>[]</td></tr><tr><td>19</td><td>12</td><td>[20]</td><td>[]</td></tr><tr><td>20</td><td>12</td><td>[21]</td><td>[]</td></tr><tr><td>21</td><td>12</td><td>[22]</td><td>[]</td></tr><tr><td>22</td><td>12</td><td>[]</td><td>[]</td></tr><tr><td>23</td><td>14</td><td>[24]</td><td>[]</td></tr><tr><td>24</td><td>14</td><td>[25]</td><td>[]</td></tr><tr><td>25</td><td>14</td><td>[26]</td><td>[]</td></tr><tr><td>26</td><td>14</td><td>[]</td><td>[]</td></tr></tbody></table></details></details></div></details></section></main><script>const query = document.querySelector('#search');
+]</script><details><summary>Tabela de instruções e arestas</summary><table><thead><tr><th>Nó</th><th>Linha</th><th>Sucessores</th><th>Tratadores possíveis</th></tr></thead><tbody><tr><td>0</td><td>5</td><td>[1]</td><td>[]</td></tr><tr><td>1</td><td>5</td><td>[2,7]</td><td>[]</td></tr><tr><td>2</td><td>6</td><td>[3]</td><td>[]</td></tr><tr><td>3</td><td>6</td><td>[4]</td><td>[]</td></tr><tr><td>4</td><td>6</td><td>[5]</td><td>[]</td></tr><tr><td>5</td><td>6</td><td>[6]</td><td>[]</td></tr><tr><td>6</td><td>6</td><td>[]</td><td>[]</td></tr><tr><td>7</td><td>8</td><td>[8]</td><td>[]</td></tr><tr><td>8</td><td>8</td><td>[9]</td><td>[]</td></tr><tr><td>9</td><td>8</td><td>[10,15]</td><td>[]</td></tr><tr><td>10</td><td>9</td><td>[11]</td><td>[]</td></tr><tr><td>11</td><td>9</td><td>[12]</td><td>[]</td></tr><tr><td>12</td><td>9</td><td>[13]</td><td>[]</td></tr><tr><td>13</td><td>9</td><td>[14]</td><td>[]</td></tr><tr><td>14</td><td>9</td><td>[]</td><td>[]</td></tr><tr><td>15</td><td>11</td><td>[16]</td><td>[]</td></tr><tr><td>16</td><td>11</td><td>[17]</td><td>[]</td></tr><tr><td>17</td><td>11</td><td>[18,23]</td><td>[]</td></tr><tr><td>18</td><td>12</td><td>[19]</td><td>[]</td></tr><tr><td>19</td><td>12</td><td>[20]</td><td>[]</td></tr><tr><td>20</td><td>12</td><td>[21]</td><td>[]</td></tr><tr><td>21</td><td>12</td><td>[22]</td><td>[]</td></tr><tr><td>22</td><td>12</td><td>[]</td><td>[]</td></tr><tr><td>23</td><td>14</td><td>[24]</td><td>[]</td></tr><tr><td>24</td><td>14</td><td>[25]</td><td>[]</td></tr><tr><td>25</td><td>14</td><td>[26]</td><td>[]</td></tr><tr><td>26</td><td>14</td><td>[]</td><td>[]</td></tr></tbody></table></details></div></div></section></div></div><section id="generation" class="generation"><h2>Geração de testes</h2><p>Testes validados disponíveis.</p><p>Métodos elegíveis: 1 · Respostas recebidas: 1 · Chamadas bloqueadas: 0</p><a href="generation.json">Diagnóstico por método em JSON</a><p><a download href="validated/src/test/java/demo/Wit458017935a186167140eTest.java">Wit458017935a186167140eTest.java</a></p><details><summary>Resultados dos candidatos</summary><ul><li>demo.Reserva#confirmar(II)I · Validado</li></ul></details></section></main><script>const query = document.querySelector('#search');
 const change = document.querySelector('#change');
 const items = [...document.querySelectorAll('[data-item]')];
 const groups = [...document.querySelectorAll('[data-group]')];
@@ -374,9 +454,71 @@ function filter() {
   }
   document.querySelector('#result-count').textContent = count + ' de ' + items.length + ' resultados';
 }
-query.addEventListener('input', filter);
-change?.addEventListener('change', filter);
-filter();
+const explorer = document.querySelector('[data-explorer]');
+if (!explorer) {
+  query?.addEventListener('input', filter);
+  change?.addEventListener('change', filter);
+  if (query) filter();
+}
+
+function setupMethods() {
+  if (!explorer) return;
+  const methods = [...explorer.querySelectorAll('[data-method]')];
+  const links = [...explorer.querySelectorAll('[data-method-link]')];
+  const empty = explorer.querySelector('.empty-methods');
+  const index = methods.map(panel => [...panel.querySelectorAll('.method-header, .path-card')]
+    .map(element => element.textContent).join(' ').normalize('NFC').toLocaleLowerCase());
+  let selected = -1;
+
+  function revision(panel, requested) {
+    const revisions = [...panel.querySelectorAll('[data-revision]')];
+    const current = revisions.find(item => item.dataset.revision === requested) ||
+      revisions.find(item => item.dataset.revision === 'after') || revisions[0];
+    if (!current) return;
+    for (const item of revisions) item.hidden = item !== current;
+    for (const button of panel.querySelectorAll('[data-revision-target]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.revisionTarget === current.dataset.revision));
+    }
+    panel.dataset.selectedRevision = current.dataset.revision;
+    current.querySelector('.flow')?.dispatchEvent(new Event('graph-visible'));
+  }
+
+  function activate(position) {
+    selected = position;
+    methods.forEach((panel, i) => { panel.hidden = i !== position; });
+    links.forEach((link, i) => {
+      if (i === position) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+    if (position >= 0) revision(methods[position], methods[position].dataset.selectedRevision);
+  }
+
+  function filterMethods(preferred) {
+    const terms = query.value.normalize('NFC').toLocaleLowerCase().trim().split(/\s+/);
+    const matching = index.flatMap((text, i) => terms.every(term => text.includes(term)) ? [i] : []);
+    const visible = new Set(matching);
+    links.forEach((link, i) => { link.hidden = !visible.has(i); });
+    document.querySelector('#result-count').textContent = matching.length + ' de ' + methods.length;
+    empty.hidden = matching.length > 0 || methods.length === 0;
+    activate(matching.includes(preferred) ? preferred : (matching[0] ?? -1));
+  }
+
+  for (const [position, link] of links.entries()) {
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      activate(position);
+      history.replaceState(null, '', link.hash);
+      if (matchMedia('(max-width: 760px)').matches) {
+        methods[position].scrollIntoView({block: 'start'});
+      }
+    });
+    for (const button of methods[position].querySelectorAll('[data-revision-target]')) {
+      button.addEventListener('click', () => revision(methods[position], button.dataset.revisionTarget));
+    }
+  }
+  query.addEventListener('input', () => filterMethods(selected));
+  filterMethods(methods.findIndex(panel => '#' + panel.id === location.hash));
+}
 
 const ns = 'http://www.w3.org/2000/svg';
 
@@ -427,17 +569,19 @@ function installGraph(flow, index) {
   const mode = flow.querySelector('.graph-mode');
   const handlers = flow.querySelector('[data-handlers]');
   const id = 'cfg-arrow-' + index;
-  let frame, blocks, cards, edges, width, height, zoom, selected;
-  const clear = () => { selected = undefined; };
+  const zoomValue = flow.querySelector('.zoom-value');
+  let frame, blocks, cards, edges, width, height, zoom, selected, routeTarget;
+  const clear = () => { selected = undefined; routeTarget = undefined; };
 
   function scale(value) {
     zoom = Math.max(.25, Math.min(2.5, value));
     frame.setAttribute('width', width * zoom);
     frame.setAttribute('height', height * zoom);
+    if (zoomValue) zoomValue.textContent = Math.round(zoom * 100) + '%';
   }
 
   function fit() {
-    scale(Math.min(1, (pane.clientWidth - 4) / width));
+    scale(Math.min(1, (pane.clientWidth - 8) / width, Math.max(.65, (pane.clientHeight - 8) / height)));
     pane.scrollTo(0, 0);
   }
 
@@ -479,12 +623,34 @@ function installGraph(flow, index) {
     }
   }
 
-  function highlight(found, scroll = false) {
+  function pathFromEntry(target) {
+    const entry = blocks.find(block => block.nodes.some(node => node.tags.includes('ENTRY'))) || blocks[0];
+    const previous = new Map([[entry, null]]);
+    const queue = [entry];
+    for (let i = 0; i < queue.length && !previous.has(target); i++) {
+      for (const successor of queue[i].normal) {
+        if (previous.has(successor)) continue;
+        previous.set(successor, queue[i]);
+        queue.push(successor);
+      }
+    }
+    if (!previous.has(target)) return [];
+    const path = [];
+    for (let node = target; node; node = previous.get(node)) path.push(node);
+    return path.reverse();
+  }
+
+  function highlight(found, scroll = false, route = false) {
     selected = found;
-    const visible = new Set(found);
+    routeTarget = route && found.length === 1 ? found[0] : undefined;
+    const chain = routeTarget ? pathFromEntry(routeTarget) : [];
+    const pair = new Map(chain.slice(1).map((block, i) => [block, chain[i]]));
+    const visible = new Set([...found, ...chain]);
     for (const edge of edges) {
+      const onPath = !edge.exceptional && pair.get(edge.to) === edge.from;
       const isNearby = found.includes(edge.from) || found.includes(edge.to);
-      edge.element.classList.toggle('dimmed', found.length > 0 && !isNearby);
+      edge.element.classList.toggle('route', onPath);
+      edge.element.classList.toggle('dimmed', found.length > 0 && !isNearby && !onPath);
       if (isNearby && (!edge.exceptional || handlers.checked)) {
         visible.add(edge.from);
         visible.add(edge.to);
@@ -492,10 +658,17 @@ function installGraph(flow, index) {
     }
     for (const [block, node] of cards) {
       node.classList.toggle('active', found.includes(block));
+      node.classList.toggle('route-node', chain.includes(block));
       node.classList.toggle('dimmed', found.length > 0 && !visible.has(block));
     }
     if (found.length) {
       showDetails(found[0]);
+      if (chain.length > 0) {
+        const caption = document.createElement('p');
+        caption.className = 'route-caption';
+        caption.textContent = 'Rota estrutural desde a entrada · ' + chain.length + ' bloco(s). O alcance é medido separadamente.';
+        note.prepend(caption);
+      }
       if (scroll) {
         const block = found[0];
         pane.scrollTo(Math.max(0, (block.x + 94) * zoom - pane.clientWidth / 2),
@@ -578,19 +751,25 @@ function installGraph(flow, index) {
     highlight([]);
   }
 
-  flow.addEventListener('toggle', () => { if (flow.open && !frame) render(); });
+  flow.addEventListener('graph-visible', () => { if (!frame) render(); });
   mode.addEventListener('change', render);
   handlers.addEventListener('change', () => {
     pane.classList.toggle('hide-handlers', !handlers.checked);
-    highlight(selected || []);
+    highlight(selected || [], false, Boolean(routeTarget));
   });
   for (const button of flow.querySelectorAll('[data-zoom]')) {
     button.addEventListener('click', () => {
       if (button.dataset.zoom === 'reset') {
         fit();
         highlight([]);
+        for (const trigger of flow.closest('.version').querySelectorAll('[data-highlight]')) {
+          trigger.setAttribute('aria-pressed', 'false');
+        }
       } else {
+        const x = (pane.scrollLeft + pane.clientWidth / 2) / zoom;
+        const y = (pane.scrollTop + pane.clientHeight / 2) / zoom;
         scale(zoom * (button.dataset.zoom === 'in' ? 1.25 : .8));
+        pane.scrollTo(x * zoom - pane.clientWidth / 2, y * zoom - pane.clientHeight / 2);
       }
     });
   }
@@ -612,16 +791,22 @@ function installGraph(flow, index) {
 
   for (const button of flow.closest('.version').querySelectorAll('[data-highlight]')) {
     button.addEventListener('click', () => {
-      flow.open = true;
       if (!frame) render();
+      for (const trigger of flow.closest('.version').querySelectorAll('[data-highlight]')) {
+        trigger.setAttribute('aria-pressed', String(trigger === button));
+      }
       const line = Number(button.dataset.highlight);
       const found = blocks.filter(block => block.nodes.some(node => node.line === line && node.tags.includes('ATHROW')));
-      highlight(found, true);
+      highlight(found, true, true);
       if (found.length === 0) note.textContent = 'Nenhuma instrução de lançamento foi mapeada a essa linha neste método.';
-      flow.scrollIntoView({block:'nearest', inline:'nearest'});
+      if (matchMedia('(max-width: 760px)').matches) {
+        flow.scrollIntoView({block:'start', inline:'nearest'});
+      }
     });
   }
 }
 
 for (const [index, flow] of [...document.querySelectorAll('.flow')].entries()) installGraph(flow, index);
+
+setupMethods();
 </script></html>
