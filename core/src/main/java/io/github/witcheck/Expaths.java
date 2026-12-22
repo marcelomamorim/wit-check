@@ -44,7 +44,7 @@ final class Expaths {
 
   static JsonArray select(JsonObject row, String selection) {
     var chosen = new JsonArray();
-    if (!"PROMPT_ONLY".equals(str(row, "result"))) return chosen;
+    if (!"PROMPT_ONLY".equals(str(row, "result")) || "standalone".equals(str(row, "framework"))) return chosen;
     var evidence = object(row, "evidence");
     for (var path : paths(object(row, "after"))) {
       if (!"false".equals(str(path, "maybe"))) continue;
@@ -183,6 +183,7 @@ final class Expaths {
     var page = new StringBuilder(header("Caminhos excepcionais e CFG"));
     page.append("<p>Explore as condições inferidas pelo WIT e o grafo de fluxo de controle do bytecode. "
         + "Um nó de lançamento ou uma aresta de tratamento indica uma possibilidade estrutural.</p>");
+    renderGeneration(page, object(report, "generation"));
     filters(page, "Método, exceção ou condição", false, "expaths.json");
     for (var row : rows(report, "changes")) {
       var method = new JsonObject();
@@ -242,67 +243,86 @@ final class Expaths {
     Files.writeString(out.resolve("expaths.html"), finish(page));
   }
 
+  private static void renderGeneration(StringBuilder page, JsonObject generation) {
+    if (generation.isEmpty()) return;
+    String status = switch (str(generation, "status")) {
+      case "disabled" -> "Geração desativada. Configure generation.enabled: true, o provedor e os limites no .witcheck.yml.";
+      case "no_targets" -> "Nenhum alvo elegível. Confira a seleção, as medições e o framework JUnit ou TestNG.";
+      case "budget_or_duplicate" -> "As chamadas foram bloqueadas pelos limites ou pelo controle de duplicatas.";
+      case "error" -> "A geração encontrou um erro.";
+      case "validated" -> "Testes validados disponíveis.";
+      default -> "Nenhum teste cumpriu todos os critérios de validação.";
+    };
+    page.append("<section class=\"generation\"><h2>Geração de testes</h2><p>").append(esc(status)).append("</p>");
+    if (generation.has("detail")) page.append("<p>").append(esc(str(generation, "detail"))).append("</p>");
+    page.append("<p>Métodos elegíveis: ").append(esc(str(generation, "eligible")))
+        .append(" · Respostas recebidas: ").append(generation.has("received") ? esc(str(generation, "received")) : "0")
+        .append(" · Chamadas bloqueadas: ").append(generation.has("skipped") ? esc(str(generation, "skipped")) : "0")
+        .append("</p><a href=\"generation.json\">Diagnóstico por método em JSON</a>");
+    for (var path : generation.getAsJsonArray("accepted")) {
+      String name = path.getAsString();
+      page.append("<p><a download href=\"").append(esc(name)).append("\">")
+          .append(esc(name.substring(name.lastIndexOf('/') + 1))).append("</a></p>");
+    }
+    if (!rows(generation, "outcomes").isEmpty()) {
+      page.append("<details><summary>Resultados dos candidatos</summary><ul>");
+      for (var entry : rows(generation, "outcomes")) {
+        String result = str(entry, "result");
+        page.append("<li>").append(esc(str(entry, "method"))).append(" · ")
+            .append(esc(generationOutcome(result, "true".equals(str(entry, "validated"))))).append("</li>");
+      }
+      page.append("</ul></details>");
+    }
+    page.append("</section>");
+  }
+
+  private static String generationOutcome(String result, boolean validated) {
+    if (validated) return "Validado";
+    return switch (result) {
+      case "PROMPT_ONLY", "NOT_SELECTED", "MISSING_RESPONSE" -> "Sem resposta avaliada";
+      case "ABSTAIN" -> "O modelo se absteve";
+      case "INVALID" -> "Formato, compilação ou execução inválida";
+      case "INCONCLUSIVE" -> "Execução ou medição inconclusiva";
+      case "PASS", "BEHAVIOR_CHANGE" -> "Executou, mas a evidência exigida pelas condições foi insuficiente";
+      default -> result;
+    };
+  }
+
   private static void graph(StringBuilder page, List<JsonObject> nodes) {
     if (nodes.isEmpty()) {
       page.append("<p>CFG indisponível.</p>");
       return;
     }
-    if (nodes.size() <= 500) {
-      page.append("<div class=\"graph-tools\"><button type=\"button\" data-zoom=\"in\" aria-label=\"Ampliar grafo\">+</button>"
-          + "<button type=\"button\" data-zoom=\"out\" aria-label=\"Reduzir grafo\">−</button>"
-          + "<button type=\"button\" data-zoom=\"reset\">Restaurar</button>"
-          + "<label><input type=\"checkbox\" data-handlers checked> Tratadores possíveis</label></div>"
-          + "<p class=\"graph-note\" aria-live=\"polite\">Selecione um nó para ver seus sucessores.</p>"
-          + "<div class=\"viewport\" tabindex=\"0\" aria-label=\"Área rolável do grafo\">");
-      var positions = new HashMap<Integer, Integer>();
-      for (int i = 0; i < nodes.size(); i++) positions.put(nodes.get(i).get("id").getAsInt(), 32 + i * 48);
-      int height = nodes.size() * 48 + 24;
-      page.append("<svg role=\"img\" aria-label=\"Grafo de fluxo de controle\" viewBox=\"0 0 560 ")
-          .append(height).append("\" width=\"560\">");
-      for (var node : nodes) {
-        int y = positions.get(node.get("id").getAsInt());
-        arrows(page, node, "next", positions, y, 388, "#315c80");
-        arrows(page, node, "possible_handlers", positions, y, 468, "#ab542c");
-      }
-      for (var node : nodes) {
-        int y = positions.get(node.get("id").getAsInt());
-        boolean throwing = node.get("tags").toString().contains("\"ATHROW\"");
-        page.append("<g role=\"button\" tabindex=\"0\" class=\"cfg-node")
-            .append(throwing ? " throwing" : "").append("\" data-node=\"").append(esc(str(node, "id")))
-            .append("\" data-line=\"").append(esc(str(node, "line"))).append("\" data-info=\"")
-            .append(esc("Nó " + str(node, "id") + " · linha " + str(node, "line") + " · opcode "
-                + str(node, "opcode") + " · sucessores " + node.get("next")
-                + " · tratadores possíveis " + node.get("possible_handlers"))).append("\">");
-        page.append("<rect x=\"20\" width=\"300\" height=\"30\" y=\"").append(y - 15)
-            .append("\" rx=\"5\" fill=\"#e7eff7\" stroke=\"#819bb1\"/>")
-            .append("<text x=\"30\" font-size=\"13\" y=\"").append(y + 4).append("\">")
-            .append(esc("#" + str(node, "id") + " · linha " + str(node, "line") + " · " + node.get("tags")))
-            .append("</text></g>");
-      }
-      page.append("</svg></div><p class=\"legend\">Azul · fluxo normal. Laranja tracejado · tratador possível. Vermelho · lançamento explícito.</p>");
+    if (nodes.size() <= 2000) {
+      page.append("""
+        <div class="graph-tools">
+          <label>Visualização <select class="graph-mode">
+            <option value="blocks">Blocos e decisões</option>
+            <option value="instructions">Instruções de bytecode</option>
+          </select></label>
+          <button type="button" data-zoom="in" aria-label="Ampliar grafo">+</button>
+          <button type="button" data-zoom="out" aria-label="Reduzir grafo">−</button>
+          <button type="button" data-zoom="reset">Recentrar</button>
+          <label><input type="checkbox" data-handlers> Tratadores possíveis</label>
+        </div>
+        <div class="graph-workspace">
+          <div class="viewport" tabindex="0" aria-label="Área rolável do grafo"></div>
+          <aside class="graph-note" aria-live="polite">Selecione um bloco para ver detalhes e navegar pelos sucessores.</aside>
+        </div>
+        <p class="legend"><span>Azul · fluxo normal</span><span>Laranja tracejado · tratador possível</span><span>Vermelho · lançamento explícito</span></p>
+        """);
+      page.append("<script class=\"cfg-data\" type=\"application/json\">")
+          .append(JSON.toJson(nodes)).append("</script>");
+    } else {
+      page.append("<p>O método tem mais de 2.000 instruções. Use a tabela para explorar as arestas.</p>");
     }
-    else page.append("<p>CFG grande. Consulte as arestas na tabela.</p>");
-    page.append("<details><summary>Tabela de nós e arestas</summary><table><thead><tr><th>Nó</th><th>Linha</th><th>Sucessores</th><th>Tratadores possíveis</th></tr></thead><tbody>");
+    page.append("<details><summary>Tabela de instruções e arestas</summary><table>"
+        + "<thead><tr><th>Nó</th><th>Linha</th><th>Sucessores</th><th>Tratadores possíveis</th></tr></thead><tbody>");
     for (var node : nodes)
       page.append("<tr><td>").append(esc(str(node, "id"))).append("</td><td>").append(esc(str(node, "line")))
           .append("</td><td>").append(esc(String.valueOf(node.get("next")))).append("</td><td>")
           .append(esc(String.valueOf(node.get("possible_handlers")))).append("</td></tr>");
     page.append("</tbody></table></details>");
-  }
-
-  private static void arrows(StringBuilder page, JsonObject node, String key, Map<Integer, Integer> positions,
-                             int y, int lane, String color) {
-    if (!node.has(key) || !node.get(key).isJsonArray()) return;
-    for (var successor : node.getAsJsonArray(key)) {
-      int to = positions.getOrDefault(successor.getAsInt(), -1);
-      if (to < 0) continue;
-      page.append("<g").append(key.equals("possible_handlers") ? " class=\"handler\"" : "").append(">");
-      page.append("<path fill=\"none\" stroke=\"").append(color).append("\" d=\"M 320 ").append(y)
-          .append(" H ").append(lane).append(" V ").append(to).append(" H 328\">")
-          .append("<title>").append(esc("#" + str(node, "id") + " → #" + successor.getAsInt()))
-          .append("</title></path><polygon fill=\"").append(color).append("\" points=\"320,").append(to)
-          .append(" 329,").append(to - 4).append(" 329,").append(to + 4).append("\"/></g>");
-    }
   }
 
   private static String git(Path repo, String... args) throws Exception {

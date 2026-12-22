@@ -105,11 +105,26 @@ def finalize(r):
     for p in r.get("evidence", {}).get("points", []):
         n = m["cfg"][p["node"]]
         p["generated"] = n.get("generated")
+        p["oracle"] = "NOT_EVALUATED"
+        if not p["generated"]:
+            continue
+        candidates = r.get("oracle_candidates", [])
+        if r.get("framework") == "standalone":
+            p["oracle"] = assess(candidates, None, p["exception"])
+            continue
+        trace = m.get("traced_test", {}).get("hits_by_test", {})
+        checks = {
+            test: assess(candidates, test, p["exception"])
+            for test, offsets in trace.items()
+            if p["node"] in offsets
+        }
+        p["generated_checks"] = checks
         p["oracle"] = (
-            assess(r.get("oracle_candidates", []), None, p["exception"])
-            if p["generated"]
-            else "NOT_EVALUATED"
+            "MATCH" if "MATCH" in checks.values()
+            else "BROAD" if checks and all(value == "BROAD" for value in checks.values())
+            else "INCONCLUSIVE"
         )
+
 
 
 def summary_rows(data):

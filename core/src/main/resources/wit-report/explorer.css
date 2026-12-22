@@ -15,3 +15,18 @@ button,summary{cursor:pointer}button:hover{background:#e1f1ef}a{color:#075749}de
 .viewport svg{display:block;height:auto;max-width:none}.cfg-node{cursor:pointer}.cfg-node.throwing rect{fill:#ffebe6;stroke:#bd5a46}
 .cfg-node.active rect,.cfg-node:focus rect{stroke:var(--accent);stroke-width:3;fill:#d8f1eb}.handler path{stroke-dasharray:5 4}.hide-handlers .handler{display:none}
 .legend,.graph-note,#result-count{color:var(--muted)}table{width:100%;border-collapse:collapse}td,th{padding:5px;text-align:left;border-bottom:1px solid var(--border)}
+.graph-workspace{display:grid;grid-template-columns:minmax(0,3fr) minmax(12rem,1fr);gap:12px;margin:10px 0}
+.graph-tools label{display:inline-flex;align-items:center;gap:6px}.graph-tools button{min-width:38px}
+.viewport{height:min(64vh,560px);max-height:none;position:relative;overflow:auto;cursor:grab;touch-action:none;
+  background:#f8fbfd radial-gradient(#c4d4e1 1px,transparent 1px) 0 0/17px 17px}
+.viewport.dragging{cursor:grabbing}.viewport svg{height:revert;user-select:none}
+.graph-note{margin:0;padding:12px;border:1px solid var(--border);border-radius:8px;background:#f8fbfd;max-height:560px;overflow:auto}
+.graph-note .instructions{white-space:pre-wrap;font:12px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}
+.graph-note button{margin:0 5px 5px 0}.cfg-node rect{fill:#fff;stroke:#829fb6;stroke-width:1.5}
+.cfg-node .block-title{fill:#143249;font-size:16px;font-weight:700}.cfg-node .block-detail{fill:#466379;font-size:13px}
+.cfg-node.decision rect{fill:#e8f3ff;stroke:#547faf}.cfg-node.catching rect{fill:#fff3de;stroke:#a67221}
+.cfg-node.throwing rect{fill:#fce9e6;stroke:#ac4134}.cfg-node.active rect,.cfg-node:focus rect{stroke:#126c5d;stroke-width:3}
+.cfg-edge{fill:none;stroke:#527d9c;stroke-width:2}.cfg-edge.exception{stroke:#ab6429;stroke-dasharray:5 5}
+.arrow-normal{fill:#527d9c}.arrow-exception{fill:#ab6429}.hide-handlers .cfg-edge.exception{display:none}.dimmed{opacity:.25}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.9em}.generation{border-left:4px solid var(--accent)}
+@media(max-width:680px){.graph-workspace{grid-template-columns:1fr}.graph-note{max-height:220px}.viewport{height:56vh}}

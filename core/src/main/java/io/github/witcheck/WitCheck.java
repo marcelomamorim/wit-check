@@ -121,14 +121,26 @@ public final class WitCheck {
   }
 
   private int run(Map<String, String> args) throws Exception {
+    boolean requested = args.containsKey("--generate");
     boolean generate =
         c.enabled("generation.enabled")
             && !args.containsKey("--dry-run")
             && !args.containsKey("--responses");
     if ((generate || args.containsKey("--responses")) && c.get("runtime", "docker").equals("local"))
       throw new IllegalArgumentException("Use Docker for validation of generated code");
+    if (requested && (args.containsKey("--responses") || args.containsKey("--dry-run")))
+      throw new IllegalArgumentException("Choose one of --generate, --responses or --dry-run");
+    if (requested && !generate) return generationFailure("disabled", "");
     Path initial = out.resolve("diagnostic");
-    JsonObject report = measure(initial, null);
+    JsonObject report;
+    try {
+      report = measure(initial, null);
+    } catch (IOException failure) {
+      if (!requested) throw failure;
+      return generationFailure("error",
+          "Falha no diagnóstico antes da geração. Confira o Docker, o JDK, as fontes "
+              + "e as dependências do projeto. " + failure.getMessage());
+    }
     Map<String, Set<String>> targets = new LinkedHashMap<>();
     Map<String, JsonArray> selectedPaths = new LinkedHashMap<>();
     String selection = args.getOrDefault("--selection", c.choice("generation.selection", "triggers", "all", "uncovered"));
@@ -145,6 +157,12 @@ public final class WitCheck {
         }
       }
     }
+    var generation = new JsonObject();
+    if (generate || requested) {
+      generation.addProperty("selection", selection);
+      generation.addProperty("eligible", targets.size());
+      generation.addProperty("status", targets.isEmpty() ? "no_targets" : "no_validated");
+    }
     Files.writeString(out.resolve("targets.json"), gson.toJson(targets));
     Files.writeString(out.resolve("generation-paths.json"), gson.toJson(selectedPaths));
     Path latest = initial;
@@ -152,71 +170,17 @@ public final class WitCheck {
       latest = out.resolve("replay");
       report = measure(latest, absolute(args.get("--responses")));
     } else if (generate && !targets.isEmpty()) {
-      var limit = c.positive("generation.max_attempts_per_target", 2);
-      if (limit > 2) throw new IllegalArgumentException("At most two attempts");
-      var budget = new Budget(c, args.getOrDefault("--pr", ""));
-      var provider = new Provider(c);
-      options.add("--model=" + provider.model);
-      Path answers = Files.createDirectory(out.resolve("responses"));
-      var pending = new LinkedHashSet<>(targets.keySet());
-      for (int n = 1; n <= limit && !pending.isEmpty(); n++) {
-        Path round = Files.createDirectory(out.resolve("attempt-" + n));
-        boolean changed = false;
-        for (var row : rows(report, "changes")) {
-          String key = id(row);
-          if (!pending.contains(key)) continue;
-          String prompt = read(initial, "cases/" + key + "/prompt.txt", 128000);
-          if (selectedPaths.containsKey(key)) {
-            prompt = prompt.replace("Use one @Test method,", "Use a separate @Test method for each requested path,");
-            prompt += "\nRequired exception paths. Exercise each listed condition and verify the expected exception:\n"
-                + gson.toJson(selectedPaths.get(key));
-          }
-          if (n > 1)
-            prompt +=
-                "\nPrevious result: "
-                    + str(row, "result")
-                    + ". Correct this test to meet the requested evidence: "
-                    + read(answers, key + ".txt", 128000);
-          String hash =
-              HexFormat.of()
-                  .formatHex(
-                      MessageDigest.getInstance("SHA-256")
-                          .digest(
-                              (head
-                                      + "|"
-                                      + provider.provider
-                                      + "|"
-                                      + provider.model
-                                      + "|"
-                                      + key
-                                      + "|"
-                                      + prompt)
-                                  .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-          Files.writeString(round.resolve(key + ".prompt"), prompt);
-          String answer = provider.generate(prompt, budget, hash);
-          if (answer == null) {
-            pending.remove(key);
-            Files.writeString(round.resolve(key + ".skip"), "Budget or duplicate");
-            continue;
-          }
-          Files.writeString(round.resolve(key + ".txt"), answer);
-          Files.writeString(answers.resolve(key + ".txt"), answer);
-          changed = true;
-        }
-        if (!changed) break;
-        latest = round.resolve("results");
-        report = measure(latest, answers);
-        report.addProperty("provider", provider.provider);
-        for (var row : rows(report, "changes")) {
-          String key = id(row);
-          if (pending.contains(key)
-              && (qualifies(row, level, targets.get(key), selectedPaths.get(key))
-                  || Set.of("ABSTAIN", "POSSIBLE_REGRESSION", "INCONCLUSIVE")
-                      .contains(str(row, "result")))) pending.remove(key);
-        }
+      try {
+        report = generate(args, report, initial, targets, selectedPaths, generation);
+        if (generation.has("results")) latest = out.resolve(str(generation, "results")).resolve("results");
+      } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
+        generation.addProperty("status", "error");
+        generation.addProperty("detail", failure.getMessage());
       }
     }
     Path validated = Files.createDirectory(out.resolve("validated"));
+    var accepted = new JsonArray();
+
     for (var row : rows(report, "changes")) {
       String key = id(row), name = "Wit" + key + "Test";
       if (!name.equals(str(row, "class_name"))
@@ -229,13 +193,138 @@ public final class WitCheck {
       Files.createDirectories(dst.getParent());
       Files.writeString(dst, read(latest, "cases/" + key + "/" + name + ".java", 128000));
       row.addProperty("validated", level);
+      accepted.add(out.relativize(dst).toString().replace(File.separatorChar, '/'));
+    }
+    if (!generation.isEmpty()) {
+      if (!accepted.isEmpty() && !"error".equals(str(generation, "status"))) generation.addProperty("status", "validated");
+      generation.add("accepted", accepted);
+      var outcomes = new JsonArray();
+      for (var row : rows(report, "changes")) {
+        if (!targets.containsKey(id(row))) continue;
+        var outcome = new JsonObject();
+        outcome.addProperty("method", str(row, "key"));
+        outcome.addProperty("result", str(row, "result"));
+        outcome.addProperty("validated", row.has("validated"));
+        if (row.has("evidence")) outcome.add("evidence", row.get("evidence"));
+        for (String side : List.of("before", "after")) {
+          if (!row.has(side) || !row.get(side).isJsonObject()) continue;
+          var revision = row.getAsJsonObject(side);
+          if (revision.has("test")) outcome.add(side + "_test", revision.get("test"));
+        }
+        outcomes.add(outcome);
+      }
+      generation.add("outcomes", outcomes);
+      report.add("generation", generation);
+      Files.writeString(out.resolve("generation.json"), gson.toJson(generation));
     }
     Files.writeString(out.resolve("wit-check-report.json"), gson.toJson(report));
     for (String f : List.of("index.html", "wit-check-pr-comment.md"))
       Files.writeString(out.resolve(f), read(latest, f, 64000000));
     Expaths.write(out, report);
     System.out.println("WITCheck: " + out + " (" + targets.size() + " eligible targets)");
+    if (requested && accepted.isEmpty()) return 1;
+    if ("error".equals(str(generation, "status"))) return 1;
     return report.get("verification_exit").getAsInt();
+  }
+
+  private int generationFailure(String status, String detail) throws IOException {
+    var generation = new JsonObject();
+    generation.addProperty("status", status);
+    if (!detail.isBlank()) generation.addProperty("detail", detail);
+    generation.addProperty("eligible", 0);
+    generation.add("accepted", new JsonArray());
+    Files.writeString(out.resolve("generation.json"), gson.toJson(generation));
+    var report = new JsonObject();
+    report.add("generation", generation);
+    Expaths.write(out, report);
+    return 1;
+  }
+
+  private JsonObject generate(Map<String, String> args, JsonObject report, Path initial,
+                              Map<String, Set<String>> targets, Map<String, JsonArray> selectedPaths,
+                              JsonObject generation) throws Exception {
+    var limit = c.positive("generation.max_attempts_per_target", 2);
+    if (limit > 2) throw new IllegalArgumentException("At most two attempts");
+    var budget = new Budget(c, args.getOrDefault("--pr", ""));
+    var provider = new Provider(c);
+    generation.addProperty("provider", provider.provider);
+    generation.addProperty("model", provider.model);
+    int received = 0, skipped = 0;
+    options.add("--model=" + provider.model);
+    Path answers = Files.createDirectory(out.resolve("responses"));
+    var pending = new LinkedHashSet<>(targets.keySet());
+    for (int n = 1; n <= limit && !pending.isEmpty(); n++) {
+      Path round = Files.createDirectory(out.resolve("attempt-" + n));
+      boolean changed = false;
+      for (var row : rows(report, "changes")) {
+        String key = id(row);
+        if (!pending.contains(key)) continue;
+        String prompt = read(initial, "cases/" + key + "/prompt.txt", 128000);
+        if (selectedPaths.containsKey(key)) {
+          prompt = prompt.replace("Use one @Test method,", "Use a separate @Test method for each requested path,");
+          prompt += "\nRequired exception paths. Exercise each listed condition and verify the expected exception:\n"
+              + gson.toJson(selectedPaths.get(key));
+        }
+        if (n > 1)
+          prompt +=
+              "\nPrevious result: "
+                  + str(row, "result")
+                  + ". Correct this test to meet the requested evidence: "
+                  + read(answers, key + ".txt", 128000);
+        String hash =
+            HexFormat.of()
+                .formatHex(
+                    MessageDigest.getInstance("SHA-256")
+                        .digest(
+                            (head
+                                    + "|"
+                                    + provider.provider
+                                    + "|"
+                                    + provider.model
+                                    + "|"
+                                    + key
+                                    + "|"
+                                    + prompt)
+                                .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        Files.writeString(round.resolve(key + ".prompt"), prompt);
+        String answer;
+        try {
+          answer = provider.generate(prompt, budget, hash);
+        } catch (IOException | IllegalStateException | IllegalArgumentException failure) {
+          String detail = Objects.toString(failure.getMessage(), failure.getClass().getSimpleName());
+          generation.addProperty("detail", detail);
+          generation.addProperty("status", "error");
+          Files.writeString(round.resolve(key + ".error"), detail);
+          break;
+        }
+        if (answer == null) {
+          pending.remove(key);
+          skipped++;
+          Files.writeString(round.resolve(key + ".skip"), "Budget or duplicate");
+          continue;
+        }
+        Files.writeString(round.resolve(key + ".txt"), answer);
+        Files.writeString(answers.resolve(key + ".txt"), answer);
+        received++;
+        changed = true;
+      }
+      if (!changed) break;
+      report = measure(round.resolve("results"), answers);
+      generation.addProperty("results", round.getFileName().toString());
+      report.addProperty("provider", provider.provider);
+      for (var row : rows(report, "changes")) {
+        String key = id(row);
+        if (pending.contains(key)
+            && (qualifies(row, level, targets.get(key), selectedPaths.get(key))
+                || Set.of("ABSTAIN", "POSSIBLE_REGRESSION", "INCONCLUSIVE")
+                    .contains(str(row, "result")))) pending.remove(key);
+      }
+      if ("error".equals(str(generation, "status"))) break;
+    }
+    generation.addProperty("received", received);
+    generation.addProperty("skipped", skipped);
+    if (received == 0 && skipped > 0) generation.addProperty("status", "budget_or_duplicate");
+    return report;
   }
 
   public static int execute(String... argv) throws Exception {
@@ -251,9 +340,9 @@ public final class WitCheck {
               "--head",
               "--pr",
               "--responses",
-              "--dry-run", "--scope", "--target", "--selection", "--history")
+              "--dry-run", "--generate", "--scope", "--target", "--selection", "--history")
           .contains(key)) throw new IllegalArgumentException("Unknown argument " + key);
-      args.put(key, Set.of("--dry-run", "--history").contains(key) ? "true" : argv[++i]);
+      args.put(key, Set.of("--dry-run", "--generate", "--history").contains(key) ? "true" : argv[++i]);
     }
     if (args.containsKey("--home")) return execute(args);
     try (var runtime = RuntimeHome.open()) {

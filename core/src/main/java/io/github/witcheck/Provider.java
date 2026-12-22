@@ -119,7 +119,16 @@ final class Provider {
     var res = client.send(req, HttpResponse.BodyHandlers.ofString());
     if (res.statusCode() != 200)
       throw new IllegalStateException(provider + " HTTP " + res.statusCode());
-    var json = JsonParser.parseString(res.body()).getAsJsonObject();
+    try {
+      String answer = text(JsonParser.parseString(res.body()).getAsJsonObject());
+      if (answer.isBlank()) throw new IllegalArgumentException("Blank response");
+      return answer;
+    } catch (RuntimeException e) {
+      throw new IllegalStateException(provider + " returned no usable text. Check model, token limit and provider logs.");
+    }
+  }
+
+  private String text(JsonObject json) {
     if (provider.equals("gemini") || provider.equals("anthropic")) {
       var parts =
           provider.equals("gemini")

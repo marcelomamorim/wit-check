@@ -455,12 +455,10 @@ def execute(args, b, source, work, helper, key, record, probe=False):
     )
     if rc == -1:
         return {"status": "TIMEOUT"}
-    if (
-        not rc
-        and record["framework"] != "standalone"
-        and "WITCHECK-COUNT 1\n" not in log
-    ):
-        return {"status": "DISCOVERY_ERROR"}
+    counts = re.findall(r"^WITCHECK-COUNT (\d+)$", log, re.M)
+    count = int(counts[0]) if len(counts) == 1 else 0
+    if record["framework"] != "standalone" and count == 0:
+        return {"status": "DISCOVERY_ERROR", "detail": log[-900:]}
     status = "PASS"
     if rc:
         status = (
@@ -475,10 +473,17 @@ def execute(args, b, source, work, helper, key, record, probe=False):
         )
     if rc and "WITCHECK-FAIL ASSERTION" in log:
         status = "ASSERTION"
-    result = {"status": status}
+    result = {"status": status, "test_count": count}
     if rc:
         result["detail"] = log[-900:]
     if probe:
+        by_test = {}
+        for test, site in re.findall(r"^WITCHECK-TEST (.*?)\t(.+)$", log, re.M):
+            if site.startswith(key + "#"):
+                offset = site.rsplit("#", 1)[1]
+                if offset.isdecimal():
+                    by_test.setdefault(test, set()).add(int(offset))
+        result["hits_by_test"] = {test: sorted(offsets) for test, offsets in by_test.items()}
         result["branches_to_sites"] = [
             [e["src"], e["dst"]]
             for e in m["branches_to_sites"]
@@ -698,7 +703,11 @@ def evaluate(args, builds, key, helper, task, record):
         trace = m["traced_test"]
         if m["test"]["status"] == "COMPILE_ERROR":
             return "INVALID"
-        if trace["status"] != m["test"]["status"] or not trace.get("hits"):
+        if (
+            trace["status"] != m["test"]["status"]
+            or trace.get("test_count") != m["test"].get("test_count")
+            or not trace.get("hits")
+        ):
             return "INCONCLUSIVE"
     old = record["before"]
     if new["test"]["status"] != "PASS":
