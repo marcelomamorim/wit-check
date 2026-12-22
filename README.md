@@ -1,6 +1,6 @@
 # WITCheck
 
-[Documentação e configurador do GitHub Actions](https://marcelomamorim.github.io/wit-check/)
+[Documentação e relatório interativo](https://marcelomamorim.github.io/wit-check/)
 
 O WITCheck compara dois commits Java para ajudar a revisar mudanças no comportamento excepcional. A pergunta é concreta. Se uma validação deixar de rejeitar uma entrada inválida, algum teste vai perceber?
 

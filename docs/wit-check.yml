@@ -18,7 +18,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: marcelomamorim/wit-check/verify@d903d9d44c56ac48c3f0903be6bfe0bad9445ef8
+      - uses: marcelomamorim/wit-check/verify@b76d1c417745eb697fa2047430cfc8342b7f3349
       - uses: actions/upload-artifact@v4
         if: always()
         with:
